@@ -11,7 +11,7 @@
   ],
   "autoUpdatesChannel": "stable",
   "enabledPlugins": {
-    "computer-use": true,
+    "computer-use": false,
     "datadog@awesome-copilot": true
   }
 }
