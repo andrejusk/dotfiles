@@ -8,6 +8,7 @@
 - Include only the context needed to understand or act on the information.
 - Lead summaries and status updates with outcomes and user impact.
 - Write test names in clear, plain language that describes the behaviour and expected outcome.
+- When providing a local file, always output its full absolute system path in backticks in the conversation; do not use hyperlinks, link labels, or a "file created" message in place of the path.
 
 ## GitHub references
 
