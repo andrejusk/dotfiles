@@ -5,6 +5,7 @@
   "showTipsOnStartup": false,
   "terminalProgress": false,
   "updateTerminalTitle": false,
+  "experimental": true,
   "enabledMcpServers": [
     "computer-use"
   ],

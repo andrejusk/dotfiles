@@ -1,9 +1,9 @@
 #!/bin/sh
 # Reflect Copilot CLI activity on the enclosing tmux window.
 #
-# Called by ~/.copilot/hooks/hooks.json on Copilot lifecycle events. The state is
-# stored as a @copilot_state window option and rendered by window-status-format
-# (see ~/.tmux.conf) as an at-a-glance tab icon. Recognised states:
+# Called by ~/.copilot/extensions/tmux-state on live Copilot session events.
+# The state is stored as a @copilot_state window option and rendered by
+# window-status-format (see ~/.tmux.conf) as an at-a-glance tab icon. Recognised states:
 #   working   agent is processing            waiting   response ready, your move
 #   question  agent is asking you (ask_user)  error    last turn errored
 #   clear     remove the indicator (session ended)

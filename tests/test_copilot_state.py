@@ -1,9 +1,14 @@
+import json
 import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "home/.tmux/copilot-state.sh"
+EXTENSION = (
+    Path(__file__).parents[1] / "home/.copilot/extensions/tmux-state/extension.mjs"
+)
 
 
 def write_executable(path, content):
@@ -66,3 +71,202 @@ def test_active_handover_does_not_mark_unread_or_play_sound(tmp_path):
 
     assert "@copilot_unread 1" not in tmux_log
     assert sound_log == ""
+
+
+def run_events(tmp_path, events, burst=False, terminate=False):
+    extension = tmp_path / "extension.mjs"
+    shutil.copyfile(EXTENSION, extension)
+    sdk = tmp_path / "node_modules/@github/copilot-sdk"
+    sdk.mkdir(parents=True)
+    (sdk / "package.json").write_text(
+        json.dumps({"type": "module", "exports": {"./extension": "./extension.mjs"}})
+    )
+    (sdk / "extension.mjs").write_text("""
+const listeners = [];
+export async function joinSession() {
+    return { on: (listener) => listeners.push(listener) };
+}
+export async function emit(event) {
+    for (const listener of listeners) await listener(event);
+}
+""")
+    script = tmp_path / ".tmux/copilot-state.sh"
+    script.parent.mkdir()
+    write_executable(
+        script,
+        """#!/bin/sh
+[ "$COPILOT_STATE_TEST_BURST" = 1 ] && [ "$1" = working ] && sleep 0.03
+printf '%s\\n' "$1" >> "$COPILOT_STATE_TEST_LOG"
+""",
+    )
+    driver = tmp_path / "driver.mjs"
+    driver.write_text("""
+import { readFileSync } from "node:fs";
+import { emit } from "@github/copilot-sdk/extension";
+await import("./extension.mjs");
+const events = JSON.parse(readFileSync(0, "utf8"));
+const snapshots = [];
+if (process.env.COPILOT_STATE_TEST_BURST === "1") {
+    await Promise.all(events.map(emit));
+} else {
+    for (const event of events) {
+        await emit(event);
+        const states = readFileSync(process.env.COPILOT_STATE_TEST_LOG, "utf8").trim().split("\\n");
+        snapshots.push(states.at(-1));
+    }
+}
+process.stdout.write(JSON.stringify(snapshots));
+if (process.env.COPILOT_STATE_TEST_TERMINATE === "1") process.emit("SIGTERM");
+""")
+    log = tmp_path / "state.log"
+    log.touch()
+    env = os.environ.copy()
+    env.update(
+        {
+            "HOME": str(tmp_path),
+            "COPILOT_STATE_TEST_LOG": str(log),
+            "COPILOT_STATE_TEST_BURST": "1" if burst else "0",
+            "COPILOT_STATE_TEST_TERMINATE": "1" if terminate else "0",
+        }
+    )
+    result = subprocess.run(
+        ["node", str(driver)],
+        input=json.dumps(events),
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+        env=env,
+    )
+    assert result.stderr == ""
+    return log.read_text().splitlines(), json.loads(result.stdout)
+
+
+def event(kind, data=None, **actor):
+    return {"type": kind, "data": data or {}, **actor}
+
+
+def test_parent_and_worker_stops_stay_busy_until_the_whole_session_is_idle(tmp_path):
+    states, snapshots = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event("subagent.started", {"agentId": "first"}),
+            event("subagent.started", {"agentId": "second"}),
+            event("assistant.turn_end"),
+            event("assistant.idle"),
+            event("subagent.completed", {"agentId": "first"}),
+            event("session.idle", agentId="first"),
+            event("assistant.turn_end", agentId="second"),
+            event("assistant.idle", agentId="second"),
+            event("subagent.completed", {"agentId": "second"}),
+            event("system.notification", {"type": "agent_completed"}),
+            event("assistant.turn_start"),
+            event("assistant.turn_end"),
+            event("session.idle"),
+        ],
+    )
+
+    assert snapshots[:-1] == ["working"] * 13
+    assert states == ["working", "waiting"]
+
+
+def test_attached_shell_work_stays_busy_after_the_parent_turn_ends(tmp_path):
+    states, snapshots = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event("tool.execution_start", {"toolName": "bash", "toolCallId": "shell"}),
+            event("tool.execution_complete", {"toolCallId": "shell", "success": True}),
+            event("assistant.turn_end"),
+            event("assistant.idle"),
+            event("system.notification", {"type": "shell_completed"}),
+            event("assistant.turn_start"),
+            event("session.idle"),
+        ],
+    )
+
+    assert snapshots[:-1] == ["working"] * 7
+    assert states == ["working", "waiting"]
+
+
+def test_automatic_continuation_restores_busy_without_a_user_prompt(tmp_path):
+    states, _ = run_events(
+        tmp_path,
+        [
+            event("user.message"),
+            event("assistant.turn_start"),
+            event("session.idle"),
+            event("assistant.turn_start"),
+            event("assistant.turn_start"),
+            event("session.idle"),
+        ],
+    )
+
+    assert states == ["working", "waiting", "working", "waiting"]
+
+
+def test_questions_stay_visible_until_all_answers_or_failures_return(tmp_path):
+    states, snapshots = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event(
+                "tool.execution_start",
+                {"toolName": "ask_user", "toolCallId": "first"},
+                agentId="worker",
+            ),
+            event("assistant.turn_start"),
+            event(
+                "tool.execution_start", {"toolName": "ask_user", "toolCallId": "second"}
+            ),
+            event("tool.execution_complete", {"toolCallId": "first", "success": True}),
+            event(
+                "tool.execution_complete", {"toolCallId": "second", "success": False}
+            ),
+            event("session.idle"),
+        ],
+    )
+
+    assert snapshots[1:5] == ["question"] * 4
+    assert states == ["working", "question", "working", "waiting"]
+
+
+def test_errors_survive_idle_and_shutdown_ignores_late_activity(tmp_path):
+    states, _ = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event("session.error"),
+            event("session.idle"),
+            event("assistant.turn_start", agentId="worker"),
+            event("assistant.turn_start", {"parentToolCallId": "legacy-worker"}),
+            event("assistant.turn_start"),
+            event("session.idle"),
+            event("session.shutdown"),
+            event("assistant.turn_start"),
+        ],
+    )
+
+    assert states == ["working", "error", "working", "waiting", "clear"]
+
+
+def test_rapid_events_update_the_indicator_in_order(tmp_path):
+    states, _ = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event("session.idle"),
+            event("assistant.turn_start"),
+            event("session.idle"),
+        ],
+        burst=True,
+    )
+
+    assert states == ["working", "waiting", "working", "waiting"]
+
+
+def test_extension_shutdown_clears_the_indicator(tmp_path):
+    states, _ = run_events(tmp_path, [event("assistant.turn_start")], terminate=True)
+
+    assert states == ["working", "clear"]

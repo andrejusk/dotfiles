@@ -80,9 +80,8 @@ mkdir -p "$HOME/.config/zed"
 # Ensure ~/.config/opencode is a real dir so stow links only opencode.json;
 # auth/session state belongs in ~/.local/share/opencode, not the repo.
 mkdir -p "$HOME/.config/opencode"
-# Ensure ~/.copilot (and the hooks dir) exist as real dirs so stow links only
-# the hooks file inside, rather than folding the whole state-heavy dir into the repo.
-mkdir -p "$HOME/.copilot/hooks"
+# Keep Copilot state and other extensions outside the stow-folded directories.
+mkdir -p "$HOME/.copilot/hooks" "$HOME/.copilot/extensions"
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     # Codespaces is ephemeral and installing Stow can spend over a minute in
     # apt/dpkg. This implements the subset used by the single `home` package:
