@@ -114,7 +114,7 @@ if [[ "$DOTS_ENV" != "codespaces" ]]; then
         "fd@latest"
         "sd@latest"
         "bottom@0.14.1"
-        "ubi:dalance/procs@latest"
+        "github:dalance/procs@latest"
         "aqua:tealdeer-rs/tealdeer@1.9.0"
         # uv: self-contained static binary (mise core backend), so no Python
         # interpreter/venv is needed to install it. This avoids poetry's
@@ -123,7 +123,7 @@ if [[ "$DOTS_ENV" != "codespaces" ]]; then
         "uv@latest"
         "gh@2.94.0"
         "terraform@1.15.6"
-        "ubi:sharkdp/hyperfine@1.20.0"
+        "github:sharkdp/hyperfine@1.20.0"
         "fastfetch@latest"
         "glow@latest"
     )
