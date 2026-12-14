@@ -1,5 +1,9 @@
 # Copilot instructions
 
+## Investigations
+
+- Use the `copilot-investigations` skill, when available, for each new question or research topic. Reuse the selected folder for follow-ups. Skip this if I ask not to use investigations.
+
 ## Writing style
 
 - Use simple technical English (STE) for all technical writing, including user responses, documentation, issues, pull requests, comments, and commit messages.
