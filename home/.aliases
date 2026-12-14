@@ -49,23 +49,31 @@ fi
 _copilot_tmux_wrap() {
     local session_dir="$HOME/.copilot/session-state"
     if [[ -n "$TMUX" ]]; then
-        local title="" id="" prev=""
+        local title="" id="" prev="" prefix="co:"
         for arg in "$@"; do
             if [[ "$prev" == "--resume" ]]; then id="$arg"; break; fi
             if [[ "$arg" == --resume=* ]]; then id="${arg#--resume=}"; break; fi
             prev="$arg"
         done
-        if [[ -n "$id" ]]; then
+        if [[ "${PWD%/*}" == */copilot-investigations && "${PWD##*/}" =~ ^[0-9]{6}-.+ ]]; then
+            local -x DOTS_COPILOT_TAB="${PWD##*/}"
+            title="${DOTS_COPILOT_TAB#*-}"
+            prefix=""
+        elif [[ "$PWD" == */copilot-investigations ]]; then
+            local -x DOTS_COPILOT_TAB=session
+            title=new
+            prefix=""
+        elif [[ -n "$id" ]]; then
             title=$(sed -n 's/^summary: //p' "$session_dir/$id/workspace.yaml" 2>/dev/null)
         elif [[ " $* " == *"--continue"* ]]; then
             title=$(sed -n 's/^summary: //p' "$(ls -t "$session_dir"/*/workspace.yaml 2>/dev/null | sed -n '1p')" 2>/dev/null)
         fi
-        [[ -n "$title" ]] && tmux rename-window "co:$title"
-        trap '(tmux set automatic-rename on &)' EXIT INT TERM
+        [[ -n "$title" ]] && tmux rename-window -t "$TMUX_PANE" -- "$prefix$title"
+        trap '(tmux set -w -t "$TMUX_PANE" automatic-rename on &)' EXIT INT TERM
     fi
     "$@"
     trap - EXIT INT TERM
-    [[ -n "$TMUX" ]] && (tmux set automatic-rename on &)
+    [[ -n "$TMUX" ]] && (tmux set -w -t "$TMUX_PANE" automatic-rename on &)
 }
 alias gs='git s'
 alias gd='git d'

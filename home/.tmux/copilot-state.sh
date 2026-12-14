@@ -77,7 +77,18 @@ _dots_copilot_sound() {
 }
 
 case "$1" in
+    topic)
+        [ -n "$2" ] || exit 0
+        tmux set-option -p -t "$TMUX_PANE" @copilot_topic 1 \; \
+            rename-window -t "$TMUX_PANE" -- "$2"
+        ;;
+    title)
+        # A task-specific name takes precedence over later generated titles.
+        [ "$(tmux show-options -pqv -t "$TMUX_PANE" @copilot_topic)" = 1 ] && exit 0
+        tmux rename-window -t "$TMUX_PANE" -- "$2" 2>/dev/null
+        ;;
     ''|clear)
+        tmux set-option -pu -t "$TMUX_PANE" @copilot_topic 2>/dev/null
         tmux set-option -wu -t "$TMUX_PANE" @copilot_state  2>/dev/null
         tmux set-option -wu -t "$TMUX_PANE" @copilot_unread 2>/dev/null
         ;;

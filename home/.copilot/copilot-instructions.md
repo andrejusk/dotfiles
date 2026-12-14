@@ -4,6 +4,11 @@
 
 - Use the `copilot-investigations` skill, when available, for each new question or research topic. Reuse the selected folder for follow-ups. Skip this if I ask not to use investigations.
 
+## tmux tabs
+
+- Once per interactive Copilot session, when the main task is clear, check the current tab with `tmux display-message -p -t "$TMUX_PANE" '#{session_name}:#{window_index} #W'`. Skip this outside tmux or in a subagent. Do not repeat the check on follow-up prompts.
+- If the tab does not clearly identify the initiative, run `~/.tmux/copilot-state.sh topic 'short-name'`. Prefer a tracking number such as `#12345` or one or two distinctive lowercase words such as `tmux-tabs`. Aim for 10 characters or fewer. Omit dates, generic verbs and the `co:` prefix. Preserve explicit user labels.
+
 ## Writing style
 
 - Use simple technical English (STE) for all technical writing, including user responses, documentation, issues, pull requests, comments, and commit messages.

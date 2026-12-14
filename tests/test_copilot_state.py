@@ -73,9 +73,47 @@ def test_active_handover_does_not_mark_unread_or_play_sound(tmp_path):
     assert sound_log == ""
 
 
-def run_events(tmp_path, events, burst=False, terminate=False):
+def test_topic_overrides_generated_titles_until_session_exit():
+    server = ["tmux", "-L", f"dots-topic-{os.getpid()}"]
+    socket, pane = (
+        subprocess.check_output(
+            [
+                *server,
+                "-f",
+                "/dev/null",
+                "new-session",
+                "-dP",
+                "-F",
+                "#{socket_path} #{pane_id}",
+                "sleep 30",
+            ],
+            text=True,
+        )
+        .strip()
+        .rsplit(" ", 1)
+    )
+    env = dict(os.environ, TMUX=f"{socket},1,0", TMUX_PANE=pane)
+
+    def name():
+        return subprocess.check_output(
+            [*server, "display-message", "-p", "-t", pane, "#W"], text=True
+        ).strip()
+
+    try:
+        subprocess.run([SCRIPT, "topic", "tmux-tabs"], env=env, check=True)
+        subprocess.run([SCRIPT, "title", "generated"], env=env, check=True)
+        assert name() == "tmux-tabs"
+        subprocess.run([SCRIPT, "clear"], env=env, check=True)
+        subprocess.run([SCRIPT, "title", "next"], env=env, check=True)
+        assert name() == "next"
+    finally:
+        subprocess.run([*server, "kill-server"], check=True)
+
+
+def run_events(tmp_path, events, burst=False, terminate=False, tab=""):
     extension = tmp_path / "extension.mjs"
     shutil.copyfile(EXTENSION, extension)
+    shutil.copyfile(EXTENSION.with_name("tab-name.mjs"), tmp_path / "tab-name.mjs")
     sdk = tmp_path / "node_modules/@github/copilot-sdk"
     sdk.mkdir(parents=True)
     (sdk / "package.json").write_text(
@@ -84,7 +122,7 @@ def run_events(tmp_path, events, burst=False, terminate=False):
     (sdk / "extension.mjs").write_text("""
 const listeners = [];
 export async function joinSession() {
-    return { on: (listener) => listeners.push(listener) };
+    return { workspacePath: process.env.HOME, on: (listener) => listeners.push(listener) };
 }
 export async function emit(event) {
     for (const listener of listeners) await listener(event);
@@ -96,7 +134,7 @@ export async function emit(event) {
         script,
         """#!/bin/sh
 [ "$COPILOT_STATE_TEST_BURST" = 1 ] && [ "$1" = working ] && sleep 0.03
-printf '%s\\n' "$1" >> "$COPILOT_STATE_TEST_LOG"
+printf '%s\\n' "$*" >> "$COPILOT_STATE_TEST_LOG"
 """,
     )
     driver = tmp_path / "driver.mjs"
@@ -124,6 +162,7 @@ if (process.env.COPILOT_STATE_TEST_TERMINATE === "1") process.emit("SIGTERM");
     env.update(
         {
             "HOME": str(tmp_path),
+            "DOTS_COPILOT_TAB": tab,
             "COPILOT_STATE_TEST_LOG": str(log),
             "COPILOT_STATE_TEST_BURST": "1" if burst else "0",
             "COPILOT_STATE_TEST_TERMINATE": "1" if terminate else "0",
@@ -144,6 +183,86 @@ if (process.env.COPILOT_STATE_TEST_TERMINATE === "1") process.emit("SIGTERM");
 
 def event(kind, data=None, **actor):
     return {"type": kind, "data": data or {}, **actor}
+
+
+def test_investigation_tab_uses_saved_name_then_live_parent_title(tmp_path):
+    (tmp_path / "workspace.yaml").write_text("summary: Old summary\nname: Tab names\n")
+    states, _ = run_events(
+        tmp_path,
+        [
+            event("assistant.turn_start"),
+            event("session.title_changed", {"title": "Worker"}, agentId="worker"),
+            event("session.title_changed", {"title": "Shorten tmux titles"}),
+            event("assistant.turn_start"),
+        ],
+        tab="session",
+    )
+
+    assert states == ["title tab-names", "working", "title tmux"]
+
+
+def test_new_tab_prefers_issue_numbers_and_distinctive_words(tmp_path):
+    states, _ = run_events(
+        tmp_path,
+        [
+            event("session.title_changed", {"title": title})
+            for title in (
+                "Investigate GitHub Issue 12345",
+                "Review Open Issues",
+                "Explore GitHub Copilot Editor Settings",
+                "Review https://github.com/example/repo/pull/123",
+            )
+        ],
+        tab="session",
+    )
+    assert states == [
+        "title new",
+        "title #12345",
+        "title open",
+        "title editor",
+        "title #123",
+    ]
+
+
+def test_dated_tab_keeps_its_topic_when_the_session_title_changes(tmp_path):
+    states, _ = run_events(
+        tmp_path,
+        [event("session.title_changed", {"title": "Another topic"})],
+        tab="240101-copilot-sample",
+    )
+    assert states == ["title sample"]
+
+
+def test_copilot_wrapper_names_investigation_tabs(tmp_path):
+    root = tmp_path / "copilot-investigations"
+    (root / "240101-tab-names").mkdir(parents=True)
+    result = subprocess.run(
+        [
+            "zsh",
+            "-fc",
+            """
+        source "$1"
+        TMUX=test TMUX_PANE=%3
+        tmux() { if [[ $1 == rename-window ]]; then print -r -- "$@"; fi }
+        gh() { print -r -- "dynamic=${DOTS_COPILOT_TAB:-off}"; }
+        copilot
+        cd 240101-tab-names
+        copilot
+        """,
+            "zsh",
+            str(SCRIPT.parents[1] / ".aliases"),
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.splitlines() == [
+        "rename-window -t %3 -- new",
+        "dynamic=session",
+        "rename-window -t %3 -- tab-names",
+        "dynamic=240101-tab-names",
+    ]
 
 
 def test_parent_and_worker_stops_stay_busy_until_the_whole_session_is_idle(tmp_path):
