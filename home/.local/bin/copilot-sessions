@@ -1,27 +1,6 @@
 #!/usr/bin/env python3
-"""copilot-sessions — resumable-session feed for the ^S copilot picker widget.
+"""Emit time | session ID | summary | directory for the ^S picker."""
 
-Emits one fzf row per resumable Copilot session, newest first, in the format
-the widget expects:
-
-    <updated-at> | <session-id> | <summary-or-first-message> | <grey-cwd>
-
-Why this exists (performance): on this machine Microsoft Defender scans every
-file open(). The picker previously opened ~1000 files on every ^S (a
-workspace.yaml + an events.jsonl, up to 32MB each, for ~500 sessions), so a
-cold scan — every first ^S in a fresh terminal — froze the prompt for seconds
-while Defender scanned each file in full.
-
-This keeps an incremental cache keyed on session-file mtimes. stat() is not
-scanned by Defender, so unchanged sessions are served from the cache for free
-and only genuinely new/changed sessions are re-opened. After the first build,
-^S is effectively instant.
-
-Usage: copilot-sessions [--cwd DIR] [--hide-cwd]
-  --cwd DIR   only emit sessions whose cwd == DIR (the full cache is still
-              refreshed regardless, so ^g/^l reloads stay instant).
-  --hide-cwd  preserve the cwd column but leave it empty for a fixed fzf layout.
-"""
 import argparse
 import glob
 import json
@@ -41,7 +20,6 @@ CACHE_VERSION = "3"
 
 
 def _mtime(path):
-    """repr() of st_mtime, or None if the path is missing."""
     try:
         return repr(os.stat(path).st_mtime)
     except OSError:
@@ -49,12 +27,7 @@ def _mtime(path):
 
 
 def _event_info(path):
-    """Return the first user message and last conversational timestamp.
-
-    The cache means this runs only for new or changed sessions. Reading both
-    values in one pass avoids opening large event logs twice under Defender.
-    Lifecycle events such as session.shutdown do not count as recent work.
-    """
+    """Read the first request and last message time, ignoring lifecycle events."""
     message = ""
     activity_timestamp = ""
     try:
@@ -81,7 +54,6 @@ def _event_info(path):
 
 
 def _mtime_timestamp(path):
-    """UTC ISO timestamp from mtime, or '' if the path is missing."""
     try:
         return datetime.fromtimestamp(os.stat(path).st_mtime, timezone.utc).isoformat()
     except OSError:
@@ -150,10 +122,7 @@ def build():
     new = {}
     rescanned = 0  # sessions we had to open() this run (cache misses)
 
-    # Dir-based sessions. The directory name is the session id, so we can look
-    # up the cache (and thus skip the open()) without reading any file. Key on
-    # both the workspace.yaml and events.jsonl mtimes so any activity — but not
-    # a mere stat — invalidates the cached row.
+    # Check both mtimes before opening logs: Defender scans open(), not stat().
     for ws in glob.glob(os.path.join(SD, "*", "workspace.yaml")):
         sid = os.path.basename(os.path.dirname(ws))
         wm = _mtime(ws)
@@ -177,7 +146,7 @@ def build():
         new[sid] = (key, ok, ts, text, cwd)
         rescanned += 1
 
-    # Bare <id>.jsonl sessions (older sessions with no workspace dir).
+    # Older sessions have no workspace directory.
     for jf in glob.glob(os.path.join(SD, "*.jsonl")):
         sid = os.path.basename(jf)[: -len(".jsonl")]
         if sid in new:
@@ -247,7 +216,7 @@ def main():
                 continue
             print(_format_row(ts, sid, text, cwd, args.hide_cwd))
     except BrokenPipeError:
-        # fzf closed early (e.g. Esc); cache is already written, so just exit.
+        # fzf can exit before reading every row.
         try:
             sys.stdout.close()
         except Exception:

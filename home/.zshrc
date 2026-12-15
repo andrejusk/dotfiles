@@ -7,7 +7,7 @@
 
 _dots_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/dots"
 
-# Cache eval output keyed on binary mtime — busts on brew upgrade / tool update
+# Invalidate cached init scripts when the binary changes.
 _dots_cached_eval() {
     local name="$1" bin="$2"; shift 2
     local cache="$_dots_cache_dir/${name}.zsh"
@@ -24,7 +24,7 @@ _dots_cached_eval() {
     fi
 }
 
-# --- Environment ---
+# Environment
 
 _dots_load_profile() { source "$HOME/.profile" }
 _dots_load_profile
@@ -56,7 +56,7 @@ _dots_cache_ls_colors
 
 [[ -f ~/.aliases ]] && source ~/.aliases
 
-# --- Completion (lazy — deferred until first Tab press) ---
+# Load completion on the first Tab.
 
 _dots_init_completion() {
     local comp_dir="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions"
@@ -65,12 +65,8 @@ _dots_init_completion() {
     autoload -Uz compinit
     local dump="$HOME/.zcompdump"
     if [[ -f "$dump" ]]; then
-        # Trust the existing dump for an instant load (~5ms) — never block the
-        # first Tab on a rebuild (a cold rebuild of 1000+ completions can take
-        # seconds). If the dump is stale (>1 day) or its compiled .zwc is
-        # missing/outdated, rebuild + zcompile in a disowned background job so
-        # the *next* shell picks it up. -i skips the insecure-dir prompt that
-        # bare compinit would otherwise block the background job on.
+        # Reuse the dump now and rebuild it for the next shell.
+        # -i prevents compinit from prompting in the background job.
         compinit -C -d "$dump"
         zmodload -F zsh/stat b:zstat 2>/dev/null
         local -a dump_stat
@@ -79,7 +75,6 @@ _dots_init_completion() {
             { compinit -i -d "$dump" && zcompile "$dump" } &!
         fi
     else
-        # No dump yet: build synchronously once, then compile for next time.
         compinit -i -d "$dump"
         { zcompile "$dump" } &!
     fi
@@ -92,7 +87,6 @@ _dots_init_completion() {
     zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 }
 
-# Stub that loads real completion on first Tab, then replays the keypress
 _dots_lazy_comp_widget() {
     _dots_init_completion
     # Point fzf fallback to real completion before removing this widget
@@ -109,7 +103,7 @@ _dots_lazy_comp_widget() {
 zle -N _dots_lazy_comp_widget
 bindkey '^I' _dots_lazy_comp_widget
 
-# --- History & options ---
+# History and options
 
 _dots_load_history() {
     HISTFILE="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/history"
@@ -122,7 +116,7 @@ _dots_load_history
 
 stty -ixon 2>/dev/null
 
-# --- Tool init (cached) ---
+# Tool initialisation
 
 _dots_load_mise() {
     local bin="${commands[mise]:-}"
@@ -130,7 +124,7 @@ _dots_load_mise() {
     _dots_cached_eval mise "$bin" mise activate --shims zsh
 }
 
-# fzf env vars (needed by widgets and zoxide before fzf init loads)
+# Widgets and zoxide need these options before fzf loads.
 _dots_set_fzf_theme() {
     [[ -n "${commands[fzf]:-}" ]] || return
     if [[ "$DOTS_THEME" == light ]]; then
@@ -176,7 +170,7 @@ _dots_load_zoxide() {
 [[ -z "${CODESPACES:-}" ]] && _dots_load_mise
 _dots_load_zoxide
 
-# --- Interactive shell ---
+# Interactive shell
 
 source "$HOME/.zsh/prompt.zsh"
 
@@ -204,7 +198,7 @@ if [[ -n "${TMUX:-}" && -n "${commands[tmux]:-}" ]]; then
     tmux set-option -p @dots_theme_listener 1 2>/dev/null
 fi
 
-# Load fzf + widgets after first prompt renders (zle-line-init fires before first keystroke)
+# Load widgets after the first prompt but before the first keystroke.
 autoload -Uz add-zle-hook-widget
 _dots_lazy_widgets() {
     _dots_load_fzf

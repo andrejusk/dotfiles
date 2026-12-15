@@ -1,4 +1,3 @@
-# Environment
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 export WORKSPACE="${WORKSPACE:-$HOME/Workspace}"
@@ -48,9 +47,7 @@ _dots_detect_theme() {
 }
 _dots_detect_theme
 
-# Git colour overrides: .gitconfig hex values are tuned for dark backgrounds
-# and include near-white shades (header, branch.local) that vanish on light.
-# Applied via GIT_CONFIG_COUNT overlay so no per-invocation config rewrite.
+# Keep Git labels legible on light backgrounds without rewriting .gitconfig.
 _dots_clear_git_light_overrides() {
     [[ -n "${DOTS_GIT_CONFIG_COUNT:-}" ]] || return
     local count="${DOTS_GIT_CONFIG_COUNT:-0}" i=0
@@ -99,7 +96,6 @@ _dots_git_light_overrides() {
     done
 }
 
-# Man pages via bat for syntax highlighting
 export MANPAGER="sh -c 'col -bx | sed -e \"s/\x1b\[[0-9;]*m//g\" | bat -l man -p'"
 
 export LESS="-R --mouse"
@@ -129,12 +125,9 @@ _dots_apply_theme_env() {
 }
 _dots_apply_theme_env
 
-# Use bat as a colourised pager for less
 export LESSOPEN="| bat --color=always --style=plain %s 2>/dev/null"
 
-# Homebrew — update deliberately (run `brew update` by hand) so installs stay
-# deterministic and don't pull rolling-release changes unbidden. The installer
-# already sets this for its own run (script/install); this covers interactive use.
+# Update Homebrew explicitly with brew update.
 export HOMEBREW_NO_ANALYTICS=1
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_AUTO_UPDATE=1
@@ -160,8 +153,7 @@ if [[ "$_dots_path_hit" != true ]]; then
 fi
 unset _dots_path_cache _dots_path_hit
 
-# Codespaces keeps platform tools first. Mise shims are only a fallback for
-# required commands absent from the image.
+# Keep the Codespaces image's tools ahead of mise shims.
 if [[ -n "${CODESPACES:-}" && -d "$HOME/.local/share/mise/shims" ]]; then
     [[ ":$PATH:" != *":$HOME/.local/share/mise/shims:"* ]] && \
         export PATH="$PATH:$HOME/.local/share/mise/shims"

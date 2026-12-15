@@ -1,91 +1,45 @@
-# Ghostty — managed by github.com/andrejusk/dotfiles via GNU Stow.
-#
-# Follow the macOS system appearance, mirroring how DOTS_THEME is resolved for
-# the rest of the stack (shell, tmux, bat, fzf, glow). Both palettes derive
-# from the repo's accessibility-tuned colours (see AGENTS.md "Colours"). The
-# referenced themes live alongside this file in ./themes/.
 theme = light:dots-light,dark:dots-dark
-
-# Keep the window chrome (titlebar) in step with the active palette.
 window-theme = auto
 
-# Keep minimum-contrast at 1 (disabled). The zsh prompt (home/.zsh/prompt.zsh)
-# draws its path/branch "pills" with padding characters coloured the SAME as
-# their background (fg == bg) so they render as invisible block padding. Any
-# value > 1 forces those zero-contrast cells to become legible, exposing the
-# literal `#` / `(` / `)` padding. Leave this at 1 unless the prompt stops using
-# the pill technique.
+# Higher contrast exposes the prompt's hidden padding characters.
 minimum-contrast = 1
 
-# Updates are owned by Homebrew, not Ghostty's built-in Sparkle updater.
-# `off` stops the periodic check and every prompt it raises -- including
-# Sparkle's first-launch "check for updates automatically?" dialog -- so the
-# choice is declarative on every machine rather than a per-machine GUI click.
-# The cask is `auto_updates true`, so brew defers to the app's self-updater;
-# upgrade explicitly with:  brew upgrade --cask --greedy ghostty
+# Update manually: brew upgrade --cask --greedy ghostty
 auto-update = off
 
-# --- Window & rendering polish ---
-# Subtle translucency with blur behind the default background. Cells with an
-# explicit background (e.g. the prompt pills) stay opaque because
-# background-opacity-cells defaults to false.
 background-opacity = 0.96
 background-blur = true
 
-# Custom post-processing shader (warm risograph paper grain + subtle vignette).
-# Animation is off so it renders on screen updates without idle GPU battery drain.
+# Avoid redrawing the static grid while idle.
 custom-shader = shaders/paper.glsl
 custom-shader-animation = false
 
-# Keep the native title bar and traffic-light buttons while allowing the
-# terminal background to extend beneath them.
 macos-titlebar-style = transparent
-
-# Breathing room around the grid, balanced so opposite edges match.
 window-padding-x = 8
 window-padding-y = 6
 window-padding-balance = true
-
-# Hide the mouse pointer while typing.
 mouse-hide-while-typing = true
 
-# --- Typography ---
-# GitHub Monaspace superfamily (Mona Sans & Hubot Sans coding edition):
-# - Regular: Monaspace Neon NF (Neo-Grotesque / Mona Sans with Texture Healing)
-# - Bold: Monaspace Krypton NF (Mechanical / Hubot Sans geometric impact)
-# - Italic: Monaspace Radon NF (Editorial handwriting script for comments & docs)
 font-family = "Monaspace Neon NF"
 font-family-bold = "Monaspace Krypton NF"
 font-family-italic = "Monaspace Radon NF"
 font-family-bold-italic = "Monaspace Radon NF"
 
-# Typography styling: Regular + SemiWide Bold with font-thicken for unified icon & text stroke weight
 font-style = Regular
 font-style-bold = SemiWide Bold
 font-style-italic = Italic
 font-style-bold-italic = SemiWide Bold Italic
 font-thicken = true
-
 font-size = 14
 
-# Curated OpenType character variants:
-# +calt (Texture Healing), +liga/+dlig (ligatures), +ss01 (equals ligature styling),
-# +ss02 (arrow ligatures), +ss03 (classic ampersand &), +ss05 (dotted zero 0),
-# +ss07 (double-storey a), +ss08 (double-storey g)
+# ss01/02: equals and arrows; ss03: classic ampersand; ss05: dotted zero;
+# ss07/08: double-storey a and g.
 font-feature = +calt, +liga, +dlig, +ss01, +ss02, +ss03, +ss05, +ss07, +ss08
-
-# Balanced line spacing with natural stroke weight
 adjust-cell-height = 16%
 adjust-underline-position = 2
 
-# --- Shell integration ---
-# Add SSH support to the auto-detected zsh integration: ssh-terminfo installs the
-# xterm-ghostty terminfo on remote hosts and ssh-env propagates TERM, so colours,
-# keys, `clear` and tmux render correctly over SSH instead of "unknown terminal
-# type". (cursor/title/path are the existing on-by-default features, kept.)
+# Remote hosts need both TERM and the xterm-ghostty terminfo entry.
 shell-integration-features = cursor,title,path,ssh-env,ssh-terminfo
 
-# --- Keybinds ---
-# Quake-style global dropdown terminal. The `global:` bind needs Ghostty granted
-# Accessibility permission (System Settings > Privacy & Security > Accessibility).
+# Grant Ghostty access in System Settings > Privacy & Security > Accessibility.
 keybind = global:cmd+grave_accent=toggle_quick_terminal

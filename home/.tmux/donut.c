@@ -1,10 +1,5 @@
-/*
- * Spinning donut screensaver with matrix rain.
- * Compile: cc -O2 -o donut donut.c -lm
- * DONUT_WEIGHT=off disables intensity-based faint/normal/bold rendering.
- * DONUT_FLICKER=1 restores random Matrix-style glyph substitutions.
- * Press any key to quit.
- */
+/* Build: cc -O2 -o donut donut.c -lm
+ * DONUT_WEIGHT=off disables weight changes. DONUT_FLICKER=1 varies glyphs. */
 #include <math.h>
 #include <signal.h>
 #include <stdio.h>
@@ -78,22 +73,17 @@ static void write_all(int fd, const char *buf, int len) {
     }
 }
 
-/* 64 foreground-color and weight escapes: teal intensity ramp. */
 #define N_SHADES 64
-/* Shades below this cutoff render as blank cells so the real terminal
- * background shows through, making the donut/rain fade theme-agnostic
- * instead of fading toward a hardcoded near-background color. */
+/* Blank dim cells so they fade into the terminal's own background. */
 #define DIM_CUTOFF 8
 static char SHADE_ESC[N_SHADES][28];
 static int  SHADE_LEN[N_SHADES];
 
-/* Fixed escape sequences with known lengths */
 #define ESC_RESET     "\033[0m"
 #define ESC_RESET_LEN (sizeof(ESC_RESET) - 1)
 #define ESC_ROWEND     "\033[0m\033[K"
 #define ESC_ROWEND_LEN (sizeof(ESC_ROWEND) - 1)
 
-/* Clock colors — set at startup based on DOTS_THEME */
 static char esc_clk_fg[32];
 static int  esc_clk_fg_len;
 static char esc_clk_sh[32];
@@ -106,18 +96,14 @@ static int check_quit(void) {
     char ch;
     if (read(STDIN_FILENO, &ch, 1) != 1) return 0;
     if (ch == '\033') {
-        /* Read remaining escape sequence */
         char seq[32];
         int len = 0;
         while (len < 30) {
             if (read(STDIN_FILENO, &seq[len], 1) != 1) break;
             char c = seq[len++];
-            /* SGR mouse ends with M (press) or m (release) */
             if (c == 'm') return 0;  /* release — ignore */
             if (c == 'M') {
-                /* Could be X11 basic or SGR press */
                 if (len >= 2 && seq[0] == '[' && seq[1] == '<') return 1;  /* SGR press */
-                /* X11 basic: \033[M followed by 3 raw bytes */
                 if (len == 2) { /* read remaining 3 bytes */
                     char raw[3] = {0}; int got = 0;
                     while (got < 3) { if (read(STDIN_FILENO, &raw[got], 1) == 1) got++; else break; }
@@ -140,11 +126,7 @@ static void init_palette(float dim) {
         float t = (float)i / (N_SHADES - 1);
         int r, g, b;
         if (light_mode) {
-            /* Light theme: pale teal → saturated mid-teal.
-             * Low shades are blanked via DIM_CUTOFF so they fade to the
-             * real terminal background; the high end stays a readable
-             * mid-teal instead of going near-black, which looked muddy
-             * against a light background. */
+            /* Light backgrounds need a darker teal as intensity rises. */
             if (t <= 0.45f) {
                 float s = t / 0.45f;
                 r = 190 - (int)(120 * s);
@@ -157,7 +139,6 @@ static void init_palette(float dim) {
                 b = 125 - (int)((125 - 100) * s);
             }
         } else {
-            /* Dark theme: dark teal → bright teal */
             if (t <= 0.45f) {
                 float s = t / 0.45f;
                 r = 4  + (int)((44  - 4)  * s);
@@ -229,15 +210,12 @@ static void mat_init(int W, int H) {
 static void mat_update(int W, int H, float dt) {
     for (int c = 0; c < W; c++) {
         mat_head[c] += mat_speed[c] * dt;
-        /* Respawn when trail fully offscreen */
         if ((int)mat_head[c] - mat_trail[c] > H) mat_init_col(c, H);
-        /* Flicker: randomly change char at head */
         int hr = (int)mat_head[c];
         if (hr >= 0 && hr < H)
             mat_grid[hr][c] = MCHARS[rand() % N_MCHARS];
     }
-    /* Optional Matrix-style flicker. Disabled by default because changing
-     * glyph silhouettes makes the rotating surface appear to wobble. */
+    /* Changing glyphs can make the surface appear to wobble. */
     if (sparse_flicker) {
         int flickers = W * H / 200;
         for (int i = 0; i < flickers; i++) {
@@ -268,17 +246,11 @@ static const char *BFONT[10][7] = {
     {" ### ","#   #","#   #"," ####","    #","    #"," ### "},  /* 9 */
 };
 
-/* Layout:  D D : D D
- * digit = 5 font cols x 2 term cols = 10 cols
- * colon = 2 cols (dots at rows 2 and 4)
- * gaps  = 2 cols between glyphs
- * Total = 10+2+10+2+2+2+10+2+10 = 50 cols */
+/* Four 10-column digits, a 2-column colon and four 2-column gaps. */
 #define CLK_PX_W 50
 #define CLK_PX_H 7
 
-/* Returns: 1=lit, 0=unlit */
 static int clock_pixel(int row, int col, const int hhmm[4], int blink_on) {
-    /* D0: 0-9, gap: 10-11, D1: 12-21, gap: 22-23, colon: 24-25, gap: 26-27, D2: 28-37, gap: 38-39, D3: 40-49 */
     static const int gx[] = {0, 12, 28, 40};
     for (int d = 0; d < 4; d++) {
         int x0 = gx[d];
@@ -287,7 +259,6 @@ static int clock_pixel(int row, int col, const int hhmm[4], int blink_on) {
             return BFONT[hhmm[d]][row][fc] == '#' ? 1 : 0;
         }
     }
-    /* Colon: cols 24-25, lit at rows 2 and 4 */
     if (col >= 24 && col <= 25) {
         if (!blink_on) return 0;
         return (row == 2 || row == 4) ? 1 : 0;
@@ -295,7 +266,6 @@ static int clock_pixel(int row, int col, const int hhmm[4], int blink_on) {
     return 0;
 }
 
-/* Shadow: same as face but offset +1 row, +1 col */
 static int clock_shadow(int row, int col, const int hhmm[4], int blink_on) {
     if (row < 1 || col < 1) return 0;
     return clock_pixel(row - 1, col - 1, hhmm, blink_on);
@@ -312,7 +282,6 @@ int main(int argc, char **argv) {
     init_palette(1.0f);
     init_clock_colors();
 
-    /* Read active time from argv (passed once at lock) */
     int active_secs = 0;
     if (argc > 1) active_secs = atoi(argv[1]);
     char activity_str[64] = "";
@@ -408,7 +377,6 @@ int main(int argc, char **argv) {
         }
 #endif
 
-        /* Time-based movement: scale all motion by actual frame delta */
         float dt_ms = (tv_start.tv_sec - tv_prev.tv_sec) * 1000.0f
                     + (tv_start.tv_usec - tv_prev.tv_usec) / 1000.0f;
         tv_prev = tv_start;
@@ -450,7 +418,6 @@ int main(int argc, char **argv) {
         /* 3D projection */
         {
             float K2 = 5.0f;
-            /* Cap projection to reference size — donut stays same size on any screen */
             int proj_w = W < 160 ? W : 160;
             float K1 = proj_w * K2 * 3.0f / (8.0f * (R1 + R2));
             int half_w = W / 2 + drift_ox;
@@ -558,10 +525,6 @@ int main(int argc, char **argv) {
         };
         int blink_on = (tm_now->tm_sec % 2 == 0);
 
-        /* Clock box — 2-tier padding: outer edge 50% dim, inner 30% dim
-         * Shadow extends +1,+1 so digit area is CLK_PX_W+1 x CLK_PX_H+1
-         * Inner pad: 1 cell around digit+shadow area
-         * Outer pad: 1 cell around inner area */
         int digit_w = CLK_PX_W + 1;  /* +1 for shadow */
         int digit_h = CLK_PX_H + 1;
         int act_row = activity_len > 0 ? 2 : 0;  /* blank line + activity text */
@@ -625,15 +588,12 @@ int main(int argc, char **argv) {
                     int cr = r - clk_y0;
                     int cc = c - clk_x0;
 
-                    /* Activity text row — blank line then text below digit+shadow */
                     int act_x0 = (digit_w - activity_len) / 2;
                     int is_act = (activity_len > 0 && cr == digit_h + 1
                                   && cc >= act_x0 && cc < act_x0 + activity_len);
 
-                    /* Face pixel — on top */
                     int is_face = !is_act && (cr >= 0 && cr < CLK_PX_H && cc >= 0 && cc < CLK_PX_W
                                    && clock_pixel(cr, cc, hhmm, blink_on));
-                    /* Shadow pixel — offset +1,+1 */
                     int is_shadow = !is_act && !is_face && (cr >= 0 && cr < CLK_PX_H + 1
                                     && cc >= 0 && cc < CLK_PX_W + 1
                                     && clock_shadow(cr, cc, hhmm, blink_on));
@@ -666,7 +626,6 @@ int main(int argc, char **argv) {
                         }
                         *p++ = (char)0xE2; *p++ = (char)0x96; *p++ = (char)0x88;
                     } else {
-                        /* Determine dim level: outer edge = 30%, inner = 15% */
                         int dr = r - cbox_y, dc = c - cbox_x;
                         int at_outer = (dr == 0 || dr == cbox_h-1
                                      || dc == 0 || dc == cbox_w-1);

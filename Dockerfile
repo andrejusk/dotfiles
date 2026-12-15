@@ -1,6 +1,3 @@
-#
-# debian-base: Base Debian image with sudo user
-#
 FROM debian:trixie-slim AS base
 
 RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
@@ -15,14 +12,10 @@ RUN apt-get -qq install --no-install-recommends \
     sudo \
     wget
 
-# Create user with sudo priviledge
 RUN useradd -r -u 1001 --create-home -m "test-user"
 RUN echo "test-user ALL=(ALL) NOPASSWD: ALL" \
     >>/etc/sudoers
 
-#
-# source: Base image with source copied over
-#
 FROM base AS source
 
 ARG DOTFILES_DIR="/workdir/.dotfiles"
@@ -34,10 +27,6 @@ ADD --chown="test-user" install.d "$DOTFILES_DIR/install.d"
 ADD --chown="test-user" script "$DOTFILES_DIR/script"
 WORKDIR "$DOTFILES_DIR"
 
-
-#
-# install: Installation steps
-#
 FROM source AS install
 
 ENV USER=test-user
@@ -49,10 +38,6 @@ USER test-user
 ARG UUID="docker"
 RUN ./script/install
 
-
-#
-# test: Test entrypoint
-#
 FROM install AS test
 
 ADD --chown="test-user" tests "$DOTFILES_DIR/tests"

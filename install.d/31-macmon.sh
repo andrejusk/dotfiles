@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Start the macmon telemetry server as a per-user LaunchAgent.
-#
-
 [[ "$DOTS_OS" != "macos" ]] && { log_skip "macOS only"; return 0; }
 [[ "$(uname -m)" != "arm64" ]] && { log_skip "Apple Silicon only"; return 0; }
 

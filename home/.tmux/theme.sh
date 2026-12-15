@@ -1,12 +1,5 @@
 #!/usr/bin/env sh
-# Resolve the active colour theme (prints "light" or "dark") for tmux.
-#
-# tmux sources ~/.tmux.conf once, when the server starts. On a tmux-continuum or
-# boot restore that server can start with no theme in its environment. DOTS_THEME
-# is also the last resolved value cached by tmux, so it must not act as an
-# override or the status palette cannot follow later appearance changes.
-# This mirrors ~/.profile: explicit override > macOS appearance > COLORFGBG >
-# dark.
+# DOTS_THEME is the last result, not an override. Recheck appearance on focus.
 
 if [ "$DOTS_THEME_OVERRIDE" = light ] || [ "$DOTS_THEME_OVERRIDE" = dark ]; then
     printf '%s\n' "$DOTS_THEME_OVERRIDE"

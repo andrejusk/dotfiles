@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install and configure tmux.
-#
-
 [[ "$DOTS_ENV" == "codespaces" ]] && { log_skip "Codespaces"; return 0; }
 
 if ! command -v tmux &> /dev/null; then
@@ -25,14 +20,12 @@ if ! command -v tmux &> /dev/null; then
     esac
 fi
 
-# Compile screensaver (skip if binary is newer than source)
 if command -v cc &> /dev/null && [ -f "$HOME/.tmux/donut.c" ]; then
     if [ ! -f "$HOME/.tmux/donut" ] || [ "$HOME/.tmux/donut.c" -nt "$HOME/.tmux/donut" ]; then
         cc -O2 -o "$HOME/.tmux/donut" "$HOME/.tmux/donut.c" -lm
     fi
 fi
 
-# Compile the macOS appearance observer used by the tmux theme watcher.
 if [[ "$DOTS_OS" == "macos" ]] && command -v swiftc &>/dev/null \
     && [[ -f "$HOME/.tmux/theme-watcher.swift" ]]; then
     if [[ ! -f "$HOME/.tmux/theme-watcher" \
@@ -41,7 +34,6 @@ if [[ "$DOTS_OS" == "macos" ]] && command -v swiftc &>/dev/null \
     fi
 fi
 
-# Compile the CoreWLAN RSSI helper (skip if binary is newer than source).
 if [[ "$DOTS_OS" == "macos" ]] && command -v swiftc &>/dev/null \
     && [[ -f "$HOME/.tmux/wifi-rssi.swift" ]]; then
     if [[ ! -f "$HOME/.tmux/wifi-rssi" \
@@ -53,9 +45,7 @@ fi
 log_pass "tmux configured"
 tmux -V | log_quote
 
-# Install tmux plugins (TPM + session persistence). Cloned directly so they
-# load headlessly, i.e. without an interactive `prefix + I`. ~/.tmux/plugins is
-# a stow-folded symlink into the repo, so this dir is gitignored.
+# Clone plugins directly to avoid an interactive prefix + I.
 if command -v git &> /dev/null; then
     tmux_plugin_dir="$HOME/.tmux/plugins"
     mkdir -p "$tmux_plugin_dir"
@@ -83,13 +73,7 @@ if command -v git &> /dev/null; then
         echo "$name" | log_quote
     done
 
-    # NOTE: Do NOT seed an empty resurrect "last" file. An empty-but-existing
-    # save makes tmux-resurrect's restore (triggered by @continuum-restore 'on')
-    # treat the single-pane startup as "restore from scratch", restore nothing,
-    # then kill session 0 — taking the whole server down on every start. When the
-    # file is absent, restore aborts cleanly (the harmless "Tmux resurrect file
-    # not found!" status flashes until continuum's first auto-save). Remove any
-    # stale empty seed left by older versions of this script.
+    # An empty save can make tmux-resurrect close the only session.
     resurrect_dir="${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect"
     if [[ -f "$resurrect_dir/last" && ! -s "$resurrect_dir/last" ]]; then
         rm -f "$resurrect_dir/last"

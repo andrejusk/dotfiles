@@ -1,24 +1,16 @@
 #!/usr/bin/env bash
-# dev-model — run local MLX models on the host (Apple Silicon) behind an
-# OpenAI-compatible endpoint, for in-container or native coding harnesses
-# (opencode, aider, …) and analysis work.
-#
-# The model runs on the host (needs the Metal GPU) and binds to loopback so the
-# endpoint stays off the LAN. One server serves many concurrent sessions via
-# mlx_lm's continuous batching — no need for N servers.
-#
-# mlx_lm 0.31.3 pulls a broken transformers (5.13); we pin <5.12 via an isolated
-# uv env, so this works regardless of the (separately mise-managed) mlx-lm.
+# Serve a local MLX model on Apple Silicon (default: http://127.0.0.1:8080/v1).
 #
 # Usage:
-#   dev-model [start] [--model ID] [--port N] [--warm]   # (re)start a server
+#   dev-model [start] [--model ID] [--port N] [--warm]
 #   dev-model stop [--port N | --all]
-#   dev-model status | list
-#   dev-model logs [--port N] [-f]
-#   dev-model models [--ids] [--cached] [FILTER]         # inventory (FILTER=tier/tag)
-#   dev-model pick                                        # fzf-pick a model → serve
-#   dev-model current [--port N]                          # id served on a port
-#   dev-model warm [--port N]                             # preload weights
+#   dev-model {status|list}
+#   dev-model logs [--port N | --pull] [-f]
+#   dev-model models [--ids] [--cached] [TIER_OR_TAG]
+#   dev-model pull [TIER_OR_TAG]     # download weights
+#   dev-model pick                   # choose a model to serve
+#   dev-model current [--port N]     # show the model ID
+#   dev-model warm [--port N]        # preload weights
 set -euo pipefail
 
 : "${XDG_CONFIG_HOME:=$HOME/.config}"
@@ -29,7 +21,6 @@ HOST="${DEV_MODEL_HOST:-127.0.0.1}"
 PORT_DEFAULT="${DEV_MODEL_PORT:-8080}"
 HF_HUB="${HF_HOME:-$HOME/.cache/huggingface}/hub"
 
-# Pinned inference stack (see header). Overridable via env.
 UV_PY="${DEV_MODEL_PY:-3.12}"
 MLX_LM_PIN="${DEV_MODEL_MLX_LM:-mlx-lm==0.31.3}"
 TF_PIN="${DEV_MODEL_TRANSFORMERS:-transformers==5.11.0}"
@@ -40,15 +31,11 @@ die() { printf '\033[38;2;244;4;4m[dev-model]\033[0m %s\n' "$*" >&2; exit 1; }
 
 command -v uv >/dev/null 2>&1 || die "uv not found (mise use -g uv, or run ./install mlx)"
 
-# --- inventory helpers ---------------------------------------------------------
-# Rows: id|tier|tags|note . Prints "id|tier|tags|note" for non-comment lines.
 _inv() { [ -f "$INV" ] && grep -v '^[[:space:]]*#' "$INV" | grep -v '^[[:space:]]*$' || true; }
 _default_model() { _inv | awk -F'|' '$3 ~ /(^|,)default(,|$)/ {print $1; exit}'; }
 _cache_dir_for() { printf '%s/models--%s' "$HF_HUB" "$(printf '%s' "$1" | tr '/' '-' | sed 's/-/--/')"; }
-# HF cache dir is models--<owner>--<name>; owner/name → owner--name (single '/').
 _is_cached() { local d; d="$HF_HUB/models--$(printf '%s' "$1" | sed 's#/#--#')"; [ -d "$d" ]; }
 
-# --- server lifecycle ----------------------------------------------------------
 _port_pid() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -1 || true; }
 
 start_server() {
@@ -67,10 +54,7 @@ start_server() {
         log "swapping model on :$port ($cur → $model)"; stop_server --port "$port"
     fi
 
-    # Robustly pre-fetch weights first: mlx_lm.server's built-in downloader can
-    # stall on large models, so the first client request hangs and the harness
-    # (opencode/copilot) can crash. hf download resumes and verifies (idempotent);
-    # HF_HUB_DISABLE_XET=1 because Xet transfer stalls on some (corporate) networks.
+    # Download before the first request. Xet can stall on managed networks.
     : > "$STATE/$port.log"
     if command -v uvx >/dev/null 2>&1; then
         log "fetching weights for $model (resumes/verifies; tail: dev-model logs --port $port)..."
@@ -178,9 +162,6 @@ current() {
     cat "$STATE/$port.model" 2>/dev/null || die "no server on :$port"
 }
 
-# pull [FILTER] — download inventory models sequentially (resumable), ordered by
-# tier (s,m,l) so the smaller/most-useful land first. FILTER = a tier or tag; else all.
-# Serial by design: parallel downloads split bandwidth and stall. Logs to pull.log.
 pull() {
     command -v uvx >/dev/null 2>&1 || die "uvx not found"
     local filter="${1:-all}" tier id t tags note
@@ -199,9 +180,7 @@ pull() {
     _pull_log "pulling $n model(s) sequentially (resumable) — $(date)"
     for id in "${ids[@]}"; do
         i=$((i+1))
-        # Always run hf download: it verifies + completes missing shards (idempotent,
-        # quick when already complete). Don't trust local .incomplete markers — a
-        # failed/partial download may leave none, which would wrongly look "complete".
+        # Let hf verify the shards: failed downloads can lack .incomplete files.
         _pull_log "[$i/$n] ↓ $id  ($(date +%H:%M))"
         if HF_HUB_DISABLE_XET=1 uvx --from huggingface_hub hf download "$id" 2>&1 | tee -a "$pull_log"; then
             _pull_log "[$i/$n] ✓ done: $id"; ok=$((ok+1))
@@ -212,7 +191,6 @@ pull() {
     _pull_log "pull complete: $ok/$n models ready — $(date)"
 }
 
-# --- dispatch ------------------------------------------------------------------
 case "${1:-start}" in
     start)   shift 2>/dev/null || true; start_server "$@" ;;
     stop)    shift; stop_server "$@" ;;

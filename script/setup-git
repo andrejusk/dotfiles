@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# --------------------------------------------------------------------
-# Script that sets up git remote in dotfiles directory.
-#
-# Optional arguments:
-#   GITHUB_AUTHOR: GitHub author of repository
-#    Defaults to "andrejusk"
-#   GITHUB_REPOSITORY: GitHub repository name
-#    Defaults to "dotfiles"
-#   GITHUB_BRANCH: GitHub branch name
-#    Defaults to "master"
-#  DOTFILES_DIR: Directory where dotfiles are installed
-#    Defaults to parent directory of this script
-#
+# Resetting to the remote branch discards local changes to tracked files.
 
 echo "============================================================"
 echo "Running \"$(basename "$0")\" at \"$(date)\""

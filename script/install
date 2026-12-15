@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# --------------------------------------------------------------------
-# Script to run all install scripts contained in install.d
-#
-
 if [[ -t 1 && -n "$TERM" && "$TERM" != "dumb" ]]; then
     # Theme detection: explicit > COLORFGBG > macOS appearance > dark
     if [[ -z "${DOTS_THEME:-}" ]]; then
@@ -51,7 +47,6 @@ else
     NC=""
 fi
 
-# Log functions
 log_info() { echo -e "${TEAL}[INFO]${NC} $*"; }
 log_pass() { echo -e "${GREEN}[PASS]${NC} $*"; }
 log_skip() { echo -e "${GREY}[SKIP]${NC} $*"; }
@@ -61,26 +56,23 @@ log_debug() { echo -e "${TEAL}$*${NC}"; }
 log_quote() { sed "s/^/  ${GREY}│ /" | sed "s/$/${NC}/"; }
 log_indent() { sed "s/^/  │ /"; }
 
-# Export log functions
 export -f log_info log_pass log_skip log_warn log_error log_debug log_quote log_indent
 
 printf "\n\t${TEAL} <<< ${TEAL_BOLD}dots${TEAL} >>> ${NC}\n"
 printf "\t${GREY}==============${NC}\n\n"
 
-# High-resolution time helpers
+# Some versions of date print %N literally.
 if date +%s%N 2>/dev/null | grep -qE '^[0-9]+$'; then
     now_ns() { date +%s%N; }
 else
     now_ns() { echo $(( $(date +%s) * 1000000000 )); }
 fi
 
-# Prevent running as root
 if [[ $EUID -eq 0 && -z "$SKIP_SUDO_CHECK" ]]; then
     echo -e "${RED}Failed: Running as sudo. Please run as user${NC}\n"
     exit 1
 fi
 
-# Ensure sudo credentials are cached
 if [[ -z "$SKIP_SUDO_CHECK" ]]; then
     if ! sudo -n true 2>/dev/null; then
         log_warn "Requesting sudo authentication..."
@@ -88,7 +80,6 @@ if [[ -z "$SKIP_SUDO_CHECK" ]]; then
     fi
 fi
 
-# Set up environment
 export DOTS_OS=""
 export DOTS_PKG=""
 export DOTS_ENV=""
@@ -111,15 +102,12 @@ case "$OSTYPE" in
         ;;
 esac
 
-# Detect enforced Microsoft Defender (endpoint AV). Its per-file open() scan
-# makes ripgrep slow on huge repos, so the csearch tooling (30-mise.sh binaries,
-# 33-csearch.sh watcher) is gated on this — managed/work Macs only.
+# Defender scans each file ripgrep opens. Enable indexed search on those Macs.
 export DOTS_DEFENDER=""
 if [[ "$DOTS_OS" == "macos" ]] && { [[ -d "/Applications/Microsoft Defender.app" ]] || command -v mdatp &>/dev/null; }; then
     DOTS_DEFENDER="1"
 fi
 
-# Set up Homebrew environment
 if [[ "$DOTS_PKG" == "brew" ]]; then
     export NONINTERACTIVE=1
     export HOMEBREW_NO_ANALYTICS=1
@@ -129,7 +117,6 @@ if [[ "$DOTS_PKG" == "brew" ]]; then
     export HOMEBREW_NO_INSTALL_CLEANUP=1
 fi
 
-# Set up directory variables
 if [ -L "$0" ]; then
     dir=$(dirname $(readlink -f "$0"))
 else
@@ -138,7 +125,6 @@ fi
 export DOTFILES=$(dirname "$dir")
 install_dir="$DOTFILES/install.d"
 
-# Set up log destination
 if [[ -z "$LOG_TARGET" ]]; then
     timestamp=$(date +%Y-%m-%dT%H:%M:%S)
     uuid=$(
@@ -159,10 +145,8 @@ if [[ ! -f "$log_target" ]]; then
 fi
 log_abs_target=$(readlink -f "$log_target")
 
-# Set up targets
 targets=($@)
 
-# Run install scripts
 run() {
     {
         echo "Running \"$(basename "$0")\" at \"$(date)\""
@@ -174,7 +158,7 @@ run() {
         fi
     } | log_quote
 
-    # Cache brew package lists (avoid repeated slow brew queries in install scripts)
+    # Share one Homebrew inventory across all targets.
     if [[ "$DOTS_PKG" == "brew" ]]; then
         log_info "Caching brew package lists..."
         local cask_versions_tmp=$(mktemp)

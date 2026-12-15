@@ -1,4 +1,3 @@
-# Prompt
 (( ${+PROMPT_MIN_DURATION} ))  || typeset -gi PROMPT_MIN_DURATION=2    # show duration after N seconds
 
 typeset -gi _dots_prompt_cmd_start=0
@@ -119,7 +118,7 @@ _dots_abbrev_path() {
 _dots_session() {
     local name=""
     if [[ -n "$CODESPACE_NAME" ]]; then
-        # Strip final random suffix (e.g. "redesigned-couscous-jp5676rpq5h5wrj" -> "redesigned-couscous")
+        # Omit the random suffix from the Codespace name.
         name="${CODESPACE_NAME%-*}"
     elif [[ -n "$SSH_CONNECTION" || -n "$SSH_CLIENT" || -n "$SSH_TTY" ]]; then
         name="%n@%m"
@@ -130,21 +129,17 @@ _dots_session() {
 }
 
 _dots_git_info_sync() {
-    # Use git status --short with awk for better performance
-    # Avoids shell loops and uses compiled awk for parsing
     local output
     output=$(git status --short --branch --ignore-submodules=dirty 2>/dev/null) || return
     
     local branch="" ahead=0 behind=0 staged=0 unstaged=0 untracked=0
     local detached=0
     
-    # Parse efficiently: branch info from first line, counts from rest
     local first_line="${output%%$'\n'*}"
     
     # Extract branch from "## branch...remote [ahead N, behind M]"
     if [[ "$first_line" == "## "* ]]; then
         branch="${first_line#\#\# }"
-        # Handle detached HEAD
         if [[ "$branch" == "HEAD (no branch)" ]]; then
             branch=$(git rev-parse --short HEAD 2>/dev/null)
             detached=1
@@ -152,19 +147,16 @@ _dots_git_info_sync() {
             branch="${branch:0:7}"
             detached=1
         else
-            # Remove tracking info
             branch="${branch%%...*}"
             branch="${branch%% *}"
         fi
         
-        # Extract ahead/behind
         [[ "$first_line" =~ "ahead ([0-9]+)" ]] && ahead="${match[1]}"
         [[ "$first_line" =~ "behind ([0-9]+)" ]] && behind="${match[1]}"
     fi
     
     [[ -z "$branch" ]] && return
     
-    # Count file status with awk (fast, no shell loops)
     local -a counts
     counts=( $(awk '
         NR == 1 { next }  # Skip branch line
@@ -251,7 +243,6 @@ _dots_git_async_callback() {
 }
 
 _dots_git_async_start() {
-    # Check if we're in a git repo
     local git_dir
     git_dir=$(git rev-parse --git-dir 2>/dev/null) || return
     
@@ -262,7 +253,6 @@ _dots_git_async_start() {
         _dots_git_async_fd=""
     fi
     
-    # Start background job
     exec {_dots_git_async_fd}< <(
         _dots_git_info_sync
     )
@@ -295,7 +285,6 @@ _dots_precmd() {
     # First prompt should never show error from shell init
     [[ -z "$_dots_first_prompt" ]] && { _dots_first_prompt=1; e=0; }
     
-    # Build RPROMPT: time, error, host
     local rp_parts=()
     
     if (( _dots_prompt_cmd_start )); then

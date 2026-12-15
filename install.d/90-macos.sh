@@ -1,14 +1,7 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   (macOS only) Configure defaults
-#
-
-# macOS only
 [[ "$DOTS_OS" != "macos" ]] && { log_skip "Not macOS"; return 0; }
 
-# Only write if value differs from desired
 _defaults_set() {
     local domain="$1" key="$2" type="$3" value="$4"
     local current
@@ -17,9 +10,7 @@ _defaults_set() {
     defaults write "$domain" "$key" "$type" "$value"
 }
 
-# Like _defaults_set, but for the per-host NSGlobalDomain (ByHost) mirror. The
-# trackpad/gesture engine reads these com.apple.trackpad.* keys (not just the
-# app domains), so gesture settings must be written here too.
+# Trackpad gestures also read the per-host NSGlobalDomain settings.
 _defaults_set_ch() {
     local key="$1" type="$2" value="$3"
     local current
@@ -70,9 +61,7 @@ _defaults_set com.apple.assistant.support "Dictation Enabled" -bool true
 _defaults_set com.apple.HIToolbox AppleDictationAutoEnable -int 1
 _defaults_set com.apple.HIToolbox AppleFnUsageType -int 3
 
-# Appearance (light/dark is intentionally NOT forced here — it's controlled
-# per-machine via System Settings, and DOTS_THEME detection follows it. See
-# home/.profile's _dots_detect_theme.)
+# Leave light and dark mode to System Settings.
 _defaults_set -globalDomain AppleAquaColorVariant -int 6
 _defaults_set -globalDomain AppleHighlightColor -string "0.172549 0.705882 0.580392"
 
@@ -85,20 +74,15 @@ _defaults_set com.apple.controlcenter "NSStatusItem Visible AccessibilityShortcu
 _defaults_set com.apple.controlcenter "NSStatusItem VisibleCC AccessibilityShortcuts" -bool false
 _defaults_set ~/Library/Preferences/ByHost/com.apple.controlcenter.plist AccessibilityShortcuts -int 24
 
-# Third-party menu bar items. The generic NSStatusItem latch is what macOS
-# writes when a status item is removed from the menu bar; app-specific keys are
-# set where the app exposes one.
+# Use the AppKit status item flag for apps without a menu bar preference.
 
 if _app_present "Rectangle"; then
     _defaults_set com.knollsoft.Rectangle hideMenubarIcon -bool true
 fi
 _hide_app_menu_item "Rectangle" com.knollsoft.Rectangle
 
-# 1Password 8 has no supported defaults key for its menu bar toggle, but the
-# AppKit status item latch keeps the icon hidden when macOS honors it.
 _hide_app_menu_item "1Password" com.1password.1password
 
-# Okta Verify has no documented menu bar preference key; use the AppKit latch.
 _hide_app_menu_item "Okta Verify" com.okta.mobile
 
 if _app_present "BetterDisplay"; then
@@ -135,11 +119,7 @@ _defaults_set com.apple.finder FXPreferredViewStyle -string nlsv
 # Spotlight
 _defaults_set com.apple.Spotlight MenuItemHidden -int 1
 
-# Spotlight: exclude the code workspace from indexing. mds/mds_stores otherwise
-# continuously reindexes large repos + build output — a top CPU/disk load source
-# that also adds latency to file ops. `.metadata_never_index` is the documented
-# per-folder opt-out (no sudo, survives reindex); it takes effect on the next
-# index pass. Extend the list with any other heavy trees (caches, toolchains).
+# Keep Spotlight from reindexing large repositories and build output.
 for _spotlight_exclude in "$HOME/Workspace"; do
     mkdir -p "$_spotlight_exclude"
     touch "$_spotlight_exclude/.metadata_never_index"
@@ -154,15 +134,11 @@ _defaults_set com.apple.dock tilesize -int 62
 _defaults_set com.apple.dock wvous-bl-corner -int 5
 _defaults_set com.apple.dock wvous-bl-modifier -int 0
 
-# Window management: disable drag-to-edge tiling (conflicts with Rectangle).
-# Backs System Settings > Desktop & Dock > Windows >
-# "Drag windows to screen edges to tile".
+# Edge tiling conflicts with Rectangle.
 _defaults_set com.apple.WindowManager EnableTilingByEdgeDrag -bool false
 _defaults_set com.apple.WindowManager EnableTopTilingByEdgeDrag -bool false
 
-# Trackpad: keep macOS's default three-finger swipes for Mission Control,
-# App Expose, and full-screen apps; do not enable three-finger drag.
-# The gesture engine reads the per-host mirror, so set both stores.
+# Keep three-finger swipes for Mission Control and switching spaces.
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool false
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerHorizSwipeGesture -int 2
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerVertSwipeGesture -int 2
@@ -173,7 +149,7 @@ _defaults_set_ch com.apple.trackpad.threeFingerDragGesture -int 0
 _defaults_set_ch com.apple.trackpad.threeFingerHorizSwipeGesture -int 2
 _defaults_set_ch com.apple.trackpad.threeFingerVertSwipeGesture -int 2
 
-# Scrolling: traditional direction (i.e. "natural scrolling" off).
+# Use traditional scrolling.
 _defaults_set NSGlobalDomain com.apple.swipescrolldirection -bool false
 
 # Tiling + trackpad changes require a logout (or WindowServer restart) to apply.

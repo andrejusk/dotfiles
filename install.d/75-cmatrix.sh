@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install cmatrix.
-#
-
-# skip if in Codespaces
 [[ "$DOTS_ENV" == "codespaces" ]] && { log_skip "Codespaces"; return 0; }
 
 if ! command -v cmatrix &> /dev/null; then

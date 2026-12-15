@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-# csearch-refresh — incrementally reindex changed files into a repo's per-repo
-# csearch index. cindex rewrites the whole (per-repo) index file on each call,
-# so callers should batch changes (csearch-watch debounces ~30s).
-#
-#   csearch-refresh <repo-root>            reindex the git dirty set (edited + new)
-#   csearch-refresh <repo-root> --all      full (re)build from all git-tracked files
-#   csearch-refresh <repo-root> --stdin0   reindex NUL-delimited abs paths from stdin
-#
-# --all publishes a "<index>.building" marker for the duration of the build so
-# callers (the ^F widget) can show "indexing..." and switch to the index once
-# it clears.
+# Index changes by default, all tracked files with --all, or NUL-delimited
+# absolute paths with --stdin0.
 set -u
 . "$HOME/.local/bin/csearch-env" 2>/dev/null || { echo "csearch-refresh: cannot load csearch-env" >&2; exit 1; }
 
@@ -22,10 +13,9 @@ command -v cindex >/dev/null 2>&1 || { echo "csearch-refresh: cindex missing" >&
 tmp=$(mktemp) || exit 1
 building="$idx.building"
 trap 'rm -f "$tmp" "$building"' EXIT
-# --all advertises an in-progress build (marker cleared by the trap on exit).
+# find-in-files checks this marker while the first index builds.
 [ "$mode" = "--all" ] && { mkdir -p "$CSEARCH_DIR"; : >"$building"; }
 
-# Collect target files as NUL-delimited absolute paths (existing regular files).
 if [ "$mode" = "--stdin0" ]; then
     while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done >"$tmp"
 elif [ "$mode" = "--all" ]; then
@@ -38,10 +28,10 @@ else
         | while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done >"$tmp"
 fi
 
-# Never run `cindex` with zero paths — that reindexes ALL known paths (slow).
+# With no paths, cindex reindexes every known file.
 [ -s "$tmp" ] || exit 0
 
-# Serialize writers (parallel workers / manual runs / the watcher) via a mutex.
+# The watcher and manual builds share this lock.
 lock="$idx.lock"
 i=0
 until mkdir "$lock" 2>/dev/null; do

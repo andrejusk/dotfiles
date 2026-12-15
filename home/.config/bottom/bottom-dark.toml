@@ -1,8 +1,3 @@
-# bottom - DARK theme (dots palette).
-# Selected automatically by the `btm` wrapper in ~/.aliases via $DOTS_THEME.
-# Accent shades follow the project palette (see ~/.zsh/prompt.zsh, ~/.tmux.conf),
-# tuned for a dark background. Keep in sync with bottom-light.toml.
-
 [styles]
 theme = "default"
 

@@ -1,10 +1,7 @@
 [include]
   path = ~/.gitconfig.local
 
-# Machine-local performance overrides (e.g. core.fsmonitor). Written by
-# install.d/21-git.sh ONLY where git's fsmonitor daemon is supported, so this
-# include is a silent no-op elsewhere (git ignores a missing include path) —
-# no warnings on musl/Alpine, iSH, or older git. See that script for the probe.
+# The installer writes this include only where Git supports fsmonitor.
 [include]
   path = ~/.gitconfig.perf
 

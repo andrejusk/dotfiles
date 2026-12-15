@@ -7,7 +7,6 @@ if [[ -z "${ZSH_VERSION:-}" ]]; then
     fi
 fi
 
-# Load .profile, containing login, non-bash related initializations.
 [ -f "$HOME/.profile" ] && source "$HOME/.profile"
 
 command -v mise &>/dev/null && eval "$(mise activate bash)"

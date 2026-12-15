@@ -1,6 +1,3 @@
-# dots — light palette (warm off-white background, dark text).
-# Tones are the darker/saturated variants used elsewhere in light mode (tmux,
-# bat dots-light, fzf) so they stay legible on the cream background.
 background = #F6F0DE
 foreground = #3C4A50
 
@@ -18,7 +15,7 @@ palette = 4=#3C5C94
 palette = 5=#78348C
 palette = 6=#1A8A8A
 palette = 7=#506888
-# Bright (reuse the normals; distinguish only the black/white anchors).
+# Bright
 palette = 8=#808080
 palette = 9=#B04010
 palette = 10=#1A8A72

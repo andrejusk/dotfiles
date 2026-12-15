@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Print operating system information and hint which installer path will run.
-#
-
 log_info "Environment: DOTS_OS=$DOTS_OS, DOTS_PKG=$DOTS_PKG, DOTS_ENV=$DOTS_ENV"
 
 if [[ "$DOTS_OS" == "macos" ]]; then

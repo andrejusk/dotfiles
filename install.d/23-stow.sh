@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Link dotfiles with GNU Stow, or a lightweight equivalent in Codespaces.
-#
-
 if [[ "$DOTS_ENV" != "codespaces" ]] && ! command -v stow &> /dev/null; then
     case "$DOTS_PKG" in
         apt)
@@ -68,39 +63,26 @@ rm -f "$HOME/.ssh/config"
 
 mkdir -p "$HOME/.config"
 mkdir -p "$HOME/.ssh"
-# Ensure ~/.local (and its bin dir) exist as real dirs so stow links only the
-# tracked bin/ scripts, rather than folding the whole tree into the repo. On a
-# fresh machine ~/.local doesn't exist, so stow would otherwise create
-# ~/.local -> repo/home/.local and mise/gh/zsh would then write GBs of runtime
-# state (~/.local/share, ~/.local/state) straight into the working tree.
+# Create real directories so Stow cannot symlink runtime state into the repo.
 mkdir -p "$HOME/.local/bin"
-# Ensure ~/.config/zed is a real dir so stow links only settings.json, not the
-# whole dir (Zed also writes keymap.json / other state there).
 mkdir -p "$HOME/.config/zed"
-# Ensure ~/.config/opencode is a real dir so stow links only opencode.json;
-# auth/session state belongs in ~/.local/share/opencode, not the repo.
 mkdir -p "$HOME/.config/opencode"
-# Keep Copilot state and other extensions outside the stow-folded directories.
 mkdir -p "$HOME/.copilot/hooks" "$HOME/.copilot/extensions"
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
-    # Codespaces is ephemeral and installing Stow can spend over a minute in
-    # apt/dpkg. This implements the subset used by the single `home` package:
-    # fold absent directories into symlinks and descend into existing ones.
+    # Avoid installing Stow through apt on every new Codespace.
     _dots_link_tree "$root_dir/home" "$HOME"
 else
     stow --dir="$root_dir" --target="$HOME" home
 fi
 
-# In Codespaces, remove .gitconfig.local so the auto-provisioned identity is used
+# Use the Git identity provided by Codespaces.
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     rm -f "$HOME/.gitconfig.local"
 fi
 
-# Bust PATH cache to force rebuild with new profile
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/dots/path"
 
-# Compile zsh dotfiles for faster shell startup. Codespaces uses the tracked
-# caches and lets Zsh ignore them if stale rather than writing into the clone.
+# Do not write compiled files into the Codespaces checkout.
 if [[ "$DOTS_ENV" != "codespaces" ]] && command -v zsh &>/dev/null; then
     zsh -c '
         for f in ~/.zsh/*.zsh ~/.aliases ~/.profile(N); do
@@ -109,7 +91,6 @@ if [[ "$DOTS_ENV" != "codespaces" ]] && command -v zsh &>/dev/null; then
     '
 fi
 
-# Bust tool init caches so they regenerate with new PATH/tools
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/dots/{fzf,mise,zoxide}.zsh{,.zwc}
 
 unset -f _dots_link_tree

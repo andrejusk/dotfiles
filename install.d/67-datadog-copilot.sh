@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install the official Datadog plugin for GitHub Copilot CLI.
-#
-
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     log_skip "Datadog Copilot plugin is local-only"
     return 0

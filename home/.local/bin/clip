@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
-# clip — copy stdin (or named files) to the system clipboard, platform-aware.
-#
-# Selection order: pbcopy (macOS) > wl-copy (Wayland) > xclip / xsel (X11) >
-# OSC 52 escape (any terminal, incl. SSH / tmux / Codespaces where no native
-# clipboard tool exists). The tmux config relies on OSC 52 too (set-clipboard).
-#
-# Usage: clip [file...]      copy file contents
-#        some-cmd | clip     copy piped input
+# Usage: clip [file ...] or command | clip
 
-# Read named files if given, otherwise stdin.
 read_input() {
     if (( $# > 0 )); then cat -- "$@"; else cat; fi
 }
@@ -22,7 +14,7 @@ elif [[ -n "${DISPLAY:-}" ]] && command -v xclip >/dev/null 2>&1; then
 elif [[ -n "${DISPLAY:-}" ]] && command -v xsel >/dev/null 2>&1; then
     read_input "$@" | xsel --clipboard --input
 else
-    # OSC 52 fallback: base64-encode the payload and hand it to the terminal.
+    # OSC 52 reaches the terminal clipboard over SSH.
     payload="$(read_input "$@" | base64 | tr -d '\n')"
     seq="$(printf '\033]52;c;%s\a' "$payload")"
     # Wrap for tmux passthrough (doubling the leading ESC) when inside tmux.

@@ -1,24 +1,8 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   (Defender Macs only) Keep the csearch per-repo trigram indexes fresh
-#   automatically. Installs fswatch and loads a LaunchAgent that runs
-#   `csearch-watch`, which watches the indexed repos (FSEvents — event-driven,
-#   no polling) and incrementally reindexes only changed files after a short
-#   debounce.
-#
-#   This whole subsystem exists to work around Microsoft Defender's per-file
-#   open() scan making rg slow on huge repos, so it is gated on DOTS_DEFENDER
-#   (see script/install). Indexes are built by ~/Workspace/bootstrap-workspace.sh;
-#   the csearch/cindex binaries come from 30-mise.sh (also DOTS_DEFENDER-gated);
-#   the scripts are stowed by 23-stow.sh. macOS-only (fswatch + launchd).
-#
-
-# Defender Macs only — where the AV open() tax makes an index worthwhile.
+# bootstrap-workspace.sh and find-in-files build the initial indexes.
 [[ -z "$DOTS_DEFENDER" ]] && { log_skip "No enforced Defender (rg is fast here)"; return 0; }
 
-# Needs the csearch tooling (mise) and the stowed helper scripts.
 if ! command -v cindex &>/dev/null; then
     log_skip "codesearch not installed (run ./install mise first)"
     return 0
@@ -28,14 +12,14 @@ if [[ ! -x "$HOME/.local/bin/csearch-watch" ]]; then
     return 0
 fi
 
-# Install fswatch (no mise backend; Homebrew per the native-package-manager ADR).
+# fswatch has no mise backend.
 if ! echo "$BREW_FORMULAE" | grep -q "^fswatch$"; then
     log_info "Installing fswatch..."
     brew install fswatch
 fi
 echo "$BREW_FORMULA_VERSIONS" | grep -E "^fswatch " | log_quote || true
 
-# Generate a per-user LaunchAgent (absolute paths — launchd does not expand $HOME).
+# launchd does not expand $HOME.
 LABEL="uk.andrejus.csearch-watch"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 WATCH="$HOME/.local/bin/csearch-watch"
@@ -66,7 +50,6 @@ cat > "$PLIST" <<PLIST_EOF
 </plist>
 PLIST_EOF
 
-# (Re)load idempotently — prefer modern launchctl, fall back to load/unload.
 uid=$(id -u)
 launchctl bootout "gui/$uid/$LABEL" 2>/dev/null || true
 if launchctl bootstrap "gui/$uid" "$PLIST" 2>/dev/null; then

@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Battery indicator for tmux status bar.
-# Shows a 30s p90 power estimate from macmon, including battery charging power.
-# Charging: percentage + adapter output estimate. Full: system power only.
-# Discharging: percentage + system power. Amber warning capsule when <=20%.
-# If no battery is present (e.g. desktop tower, VM), exits with 0 and emits nothing.
+# Show the 30-second p90 power draw, including charging power.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 state_dir="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/tmux}"
@@ -15,13 +11,11 @@ charging=""
 full=""
 
 if command -v pmset &>/dev/null; then
-    # macOS
     info=$(pmset -g batt 2>/dev/null)
     pct=$(echo "$info" | grep -o '[0-9]\+%' | head -1 | tr -d '%')
     echo "$info" | grep -q 'AC Power' && charging=1
     echo "$info" | grep -q 'charged\|finishing charge' && full=1
 else
-    # Linux (handles BAT0, BAT1, battery, etc.)
     for bat in /sys/class/power_supply/BAT* /sys/class/power_supply/bat* /sys/class/power_supply/*battery*; do
         if [[ -f "$bat/capacity" ]]; then
             pct=$(cat "$bat/capacity" 2>/dev/null)
@@ -35,7 +29,6 @@ fi
 
 [[ -z "$pct" ]] && exit 0
 
-# Refresh power telemetry every 2s and retain a 30s rolling window.
 power_time=0
 power_mode=""
 power_samples=""

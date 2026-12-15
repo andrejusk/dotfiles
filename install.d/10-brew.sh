@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   (macOS only) Install homebrew.
-#
-
-# macOS only
 [[ "$DOTS_OS" != "macos" ]] && { log_skip "Not macOS"; return 0; }
 
 if ! command -v brew &> /dev/null; then

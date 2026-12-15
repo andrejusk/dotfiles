@@ -1,23 +1,8 @@
-# dev-model model inventory — curated MLX (Apple Silicon) models for local dev/analysis.
-#
-# Consumed by `dev-model` (picker/serve/pull) and install.d/36-mlx-models.sh.
-# Pipe-delimited: id | tier | tags | note        (lines starting with # are ignored)
-#
-# CURATED FOR A 64 GB MAC — you can realistically give ~40 GB to weights, so
-# nothing here needs more. tier = rough RAM class:
-#   s  < 8 GB    — instant; great for parallel/quick edits
-#   m  ~12-20 GB — daily driver; comfortable on 64 GB
-#   l  ~30-35 GB — tight on 64 GB (raise iogpu.wired_limit_mb, close apps, less context)
-# tags: agentic = has a native mlx_lm tool-call parser (MCP/tool-use ready);
-#       coder | reasoning | general | fast | default (the served default).
-#
-# Excluded — won't run (well) on 64 GB, need 96-128 GB: gpt-oss-120b (~63 GB)
-# and Llama-3.3-70B (~40 GB dense).
-# Verified available on mlx-community (huggingface.co/mlx-community).
+# id|tier|tags|note for dev-model and ./install mlx-models
+# Approximate RAM: s <8 GB, m 12-20 GB, l 30-35 GB.
+# Tags: default = serve by default; agentic = native MLX tool parser.
 
-## ── Agentic coders (MCP/tool-calling ready) ──────────────────────────────────
 mlx-community/Devstral-Small-2-24B-Instruct-2512-4bit|m|coder,agentic,default|Newest Devstral (Dec-2025); mistral tool parser — top agentic coder for harnesses
 
-## ── Reasoning / general ──────────────────────────────────────────────────────
 mlx-community/gpt-oss-20b-MXFP4-Q8|m|reasoning|OpenAI open 20B MoE — fast reasoning
 mlx-community/gemma-4-12B-it-8bit|m|general|Google Gemma 4 — strong writing / analysis

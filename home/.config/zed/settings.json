@@ -1,12 +1,5 @@
 {
-  // Zed settings — managed by andrejusk/dotfiles (stowed to ~/.config/zed).
-  //
-  // Local MLX model (served on the host by `dev-model`) for Zed's own Agent
-  // Panel / Inline Assistant. Zed's model calls run on the LOCAL machine even in
-  // remote/SSH sessions, so 127.0.0.1 is correct here.
-  //
-  // NOTE: a local server needs no real key; if Zed asks for one, enter any
-  // non-empty string (e.g. "local") in the provider UI — MLX ignores it.
+  // Zed calls dev-model locally even over SSH. If asked for a key, use "local".
   "language_models": {
     "openai_compatible": {
       "MLX": {

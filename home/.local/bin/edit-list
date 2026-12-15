@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# edit-list — candidate file list for the ^E edit widget, scoped to a root dir.
-# Combines edit-log frecency + git status + tracked/untracked files, ranked by
-# frecency with a boost for git-changed files.
-#
-# Emits TSV rows: <status-glyph>\t<display-path>\t<absolute-path>
-#   - display-path is relative to the requested root (short, for the picker)
-#   - absolute-path is what the widget opens / previews (root-independent)
-#
-# Usage: edit-list [root-dir]   (default: current directory)
+# The ^E picker expects TSV: status, relative display path, absolute path to open.
 
 root="${1:-.}"
 cd "$root" 2>/dev/null || exit 0
@@ -23,8 +15,7 @@ edit_log="${XDG_DATA_HOME:-$HOME/.local/share}/edit/log"
             if (idx) { f = substr(line, idx+1); cnt[f]++; ts[f] = substr(line, 1, idx-1)+0 }
         }
         close(logfile)
-        # git status is scoped to the current subtree (pathspec ".") but prints
-        # paths relative to the repo root, so anchor them on repo_root.
+        # Git reports repo-relative paths, but rg uses the current directory.
         if (repo_root != "") {
             cmd = "git status --porcelain . 2>/dev/null"
             while ((cmd | getline line) > 0) {
@@ -35,12 +26,10 @@ edit_log="${XDG_DATA_HOME:-$HOME/.local/share}/edit/log"
             }
             close(cmd)
         }
-        # rg lists files relative to the cwd (root), so anchor them on root.
         fcmd = "rg --files --hidden --glob \"!.git\" 2>/dev/null"
         while ((fcmd | getline line) > 0) local_files[root "/" line] = 1
         close(fcmd)
         for (f in cnt) {
-            # Only include history entries that exist under the active root
             if (!(f in local_files)) continue
             s = cnt[f] * 1000 + ts[f]
             if (f in git) { s += 100000; printf "%d\t%s\t%s\t%s\n", s, clr(git[f]), disp(f), f; delete git[f] }

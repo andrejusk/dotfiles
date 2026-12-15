@@ -1,5 +1,3 @@
-# dots — dark palette (near-black background, cream text).
-# Derived from the repo's accessibility palette (see AGENTS.md "Colours").
 background = #0A0A0A
 foreground = #CCE0D0
 
@@ -17,8 +15,7 @@ palette = 4=#7290B8
 palette = 5=#88409C
 palette = 6=#2CB4B4
 palette = 7=#CCE0D0
-# Bright (brand palette defines no separate bright tones; reuse the normals,
-# distinguishing only the black/white anchors).
+# Bright
 palette = 8=#808080
 palette = 9=#F40404
 palette = 10=#2CB494

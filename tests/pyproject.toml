@@ -10,6 +10,4 @@ dependencies = ["pytest>=8.0.0"]
 dev = ["black>=24.3"]
 
 [tool.uv]
-# Not an installable package (mirrors poetry's package-mode = false): uv only
-# provisions the dependency venv, it doesn't build/install this project.
 package = false

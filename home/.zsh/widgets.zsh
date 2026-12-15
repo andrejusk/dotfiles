@@ -4,7 +4,6 @@ _dots_load_keybindings() {
     # Ctrl+D: delete char (suppress IGNORE_EOF logout warning)
     bindkey '^D' delete-char
 
-    # Ctrl+J: zoxide jump
     _dots_zoxide_widget() {
         local result
         result="$(zoxide query -i -- 2>&1)" || { zle reset-prompt; return; }
@@ -15,7 +14,6 @@ _dots_load_keybindings() {
     zle -N _dots_zoxide_widget
     bindkey '^J' _dots_zoxide_widget
 
-    # Ctrl+B: git branch checkout
     _dots_git_branch_widget() {
         local branch
         branch="$(git branch --all --sort=-committerdate --format='%(refname:short)' 2>/dev/null \
@@ -28,9 +26,6 @@ _dots_load_keybindings() {
     zle -N _dots_git_branch_widget
     bindkey '^B' _dots_git_branch_widget
 
-    # Ctrl+E: edit file (frecency + git status boost)
-    # Defaults to the current folder; ^g pulls out to the whole repo, ^l re-scopes
-    # to the folder. Display paths are root-relative; field 3 is the absolute path.
     _dots_edit_widget() {
         local selection edit_log="${XDG_DATA_HOME:-$HOME/.local/share}/edit/log"
         local repo_root
@@ -69,7 +64,6 @@ _dots_load_keybindings() {
     zle -N _dots_edit_widget
     bindkey '^E' _dots_edit_widget
 
-    # Ctrl+G: remote connect
     if [[ -z "${CODESPACES:-}" ]]; then
     _dots_ssh_hosts() {
         local ssh_log="${XDG_DATA_HOME:-$HOME/.local/share}/ssh/log"
@@ -130,19 +124,11 @@ _dots_load_keybindings() {
     bindkey -r '^G'
     fi
 
-    # Ctrl+F: find in files (live grep). Searches as you type and streams
-    # matches, so nothing scans the whole tree up front (the old version ran
-    # `rg ''`, opening every file's content — brutal under Defender). Prefers the
-    # repo's csearch trigram index (csearch opens only candidate files, far fewer
-    # scanned open()s) and falls back to ripgrep. For an index-eligible repo
-    # ($WORKSPACE/owner/repo) with no index yet, ripgrep serves the search while
-    # the index builds once in the background; new keystrokes pick it up
-    # automatically, or press ^T to switch the current query over when ready.
+    # Start with no input so fzf does not scan the repo before the first query.
     _dots_find_in_files_widget() {
         local root
         root="$(git rev-parse --show-toplevel 2>/dev/null)" || root="$PWD"
         [[ -n "$root" ]] || root="$PWD"
-        # One-time background index build if eligible + unindexed (no-op else).
         find-in-files --ensure-index "$root" 2>/dev/null
 
         local selection
@@ -165,7 +151,6 @@ _dots_load_keybindings() {
     zle -N _dots_find_in_files_widget
     bindkey '^F' _dots_find_in_files_widget
 
-    # Ctrl+Q: git log browser
     _dots_git_log_widget() {
         local commit
         commit="$(git log --oneline --color --decorate -50 2>/dev/null \
@@ -179,7 +164,6 @@ _dots_load_keybindings() {
     zle -N _dots_git_log_widget
     bindkey '^Q' _dots_git_log_widget
 
-    # Ctrl+K: command help lookup
     _dots_help_widget() {
         local cmd
         cmd="$(print -l ${(ko)commands} | fzf --preview 'tldr {1} 2>/dev/null || man -P cat {1} 2>/dev/null | head -80')" \
@@ -195,7 +179,6 @@ _dots_load_keybindings() {
     zle -N _dots_help_widget
     bindkey '^K' _dots_help_widget
 
-    # Ctrl+N: tmux session
     _dots_tmux_widget() {
         local sessions
         sessions="$(tmux list-sessions -F '#{session_name}' 2>/dev/null)"
@@ -226,7 +209,6 @@ _dots_load_keybindings() {
     zle -N _dots_tmux_widget
     bindkey '^N' _dots_tmux_widget
 
-    # Ctrl+O: open in browser
     _dots_open_widget() {
         local choice
         choice="$(printf 'repo\npr\nissues\nactions' | fzf)" || { zle reset-prompt; return; }
@@ -242,7 +224,6 @@ _dots_load_keybindings() {
     zle -N _dots_open_widget
     bindkey '^O' _dots_open_widget
 
-    # Ctrl+P: project switch
     _dots_project_widget() {
         local result
         result="$(zoxide query -l 2>/dev/null | grep "${WORKSPACE:-$HOME/Workspace}" \
@@ -254,25 +235,12 @@ _dots_load_keybindings() {
     zle -N _dots_project_widget
     bindkey '^P' _dots_project_widget
 
-    # Ctrl+S: copilot sessions
     _dots_copilot_session_widget() {
         local session_dir="$HOME/.copilot/session-state"
         local colby_cmd="copilot --allow-all-tools --allow-all-paths"
         [[ -d "$session_dir" ]] || { BUFFER="$colby_cmd"; zle reset-prompt; zle accept-line; return; }
         local session
-        # Session rows come from `copilot-sessions`, which keeps an incremental
-        # cache (~/.cache/copilot-sessions) so only sessions whose files changed
-        # are re-opened. This machine's Microsoft Defender scans every file
-        # open(), so the old inline scan of ~500 sessions (events.jsonl up to
-        # 32MB each) froze the prompt for seconds on the first ^S of each
-        # terminal; piping the helper straight into fzf instead opens the picker
-        # instantly and shows fzf's spinner while any rebuild streams in.
-        #
-        # Default to sessions in the current directory when the cache shows any
-        # (checked instantly, no scan). The dir column is hidden in that view
-        # since every row shares $PWD; ^g pulls out to the global list and shows
-        # the dir column (before the message, so it stays readable), ^l re-scopes
-        # to the current directory and hides it again.
+        # Choose the initial scope from cache so fzf need not wait for a scan.
         local cache="${XDG_CACHE_HOME:-$HOME/.cache}/copilot-sessions/index.tsv"
         local scope=()
         if [[ "$PWD" != "$HOME" && -f "$cache" ]] && grep -qF -- "$PWD" "$cache"; then
@@ -302,21 +270,18 @@ for line in sys.stdin:
         [[ $fzf_rc -ne 0 && "$session" != ctrl-s* && "$session" != ctrl-n* && "$session" != alt-n* ]] && { zle reset-prompt; return; }
         local key=$(echo "$session" | head -1)
         local line=$(echo "$session" | tail -1)
-        # Ctrl+N — new session
         if [[ "$key" == "ctrl-n" ]]; then
             BUFFER="$colby_cmd"
             zle reset-prompt
             zle accept-line
             return
         fi
-        # Alt+N — new restricted session
         if [[ "$key" == "alt-n" ]]; then
             BUFFER="gh copilot"
             zle reset-prompt
             zle accept-line
             return
         fi
-        # Ctrl+S again — continue latest
         if [[ "$key" == "ctrl-s" ]]; then
             BUFFER="$colby_cmd --continue"
             zle reset-prompt
@@ -325,7 +290,6 @@ for line in sys.stdin:
         fi
         local id=$(echo "$line" | cut -d'|' -f2 | tr -d ' ')
         [[ -n "$id" ]] || { zle reset-prompt; return; }
-        # Ctrl+D — delete session
         if [[ "$key" == "ctrl-d" ]]; then
             rm -rf "${session_dir:?}/$id" "${session_dir:?}/${id}.jsonl"
             zle reset-prompt
@@ -342,7 +306,6 @@ for line in sys.stdin:
     zle -N _dots_copilot_session_widget
     bindkey '^S' _dots_copilot_session_widget
 
-    # Ctrl+X: process manager
     _dots_process_widget() {
         local proc
         proc="$(ps -eo pid,user,%cpu,%mem,command 2>/dev/null \
@@ -356,7 +319,6 @@ for line in sys.stdin:
     zle -N _dots_process_widget
     bindkey '^X' _dots_process_widget
 
-    # Ctrl+Y: git stash browser
     _dots_stash_widget() {
         local stash
         stash="$(git stash list --color=always 2>/dev/null \
@@ -378,7 +340,7 @@ for line in sys.stdin:
         bindkey '^I' _dots_lazy_comp_widget
     fi
 
-    # Enter: expand colby → full copilot invocation (visible in terminal history)
+    # Expand before accepting the line so history shows the full command.
     _dots_enter_handler() {
         if [[ "$BUFFER" == "colby" || "$BUFFER" == "colby "* ]]; then
             BUFFER="${BUFFER/#colby/copilot --allow-all-tools --allow-all-paths}"

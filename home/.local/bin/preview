@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Universal file preview — used by fzf widgets and as a standalone command.
-# Usage: preview [--zen] <file> [line]
 
 zen=false
 if [[ "$1" == "--zen" ]]; then
@@ -16,7 +14,6 @@ if [[ ! -e "$file" ]]; then
     exit 1
 fi
 
-# Directory preview
 if [[ -d "$file" ]]; then
     if command -v eza &>/dev/null; then
         eza --tree --level=2 --icons --color=always "$file"
@@ -26,10 +23,7 @@ if [[ -d "$file" ]]; then
     exit 0
 fi
 
-# Standalone mode: full terminal, can page output
-# fzf mode: constrained to preview pane dimensions
-# Check both the env var AND that stdout is not a TTY — execute() inherits
-# FZF_PREVIEW_COLUMNS but redirects stdout to /dev/tty.
+# fzf execute() inherits FZF_PREVIEW_COLUMNS but sends output to the terminal.
 is_fzf() { [[ -n "${FZF_PREVIEW_COLUMNS:-}" && ! -t 1 ]]; }
 
 preview_image() {
@@ -41,9 +35,7 @@ preview_image() {
         w="$(tput cols)"
         h="$(tput lines)"
     fi
-    # Combined terminal fingerprint. Inside tmux, TERM/TERM_PROGRAM describe tmux
-    # itself, so terminal-specific vars are the reliable signal: TERM_PROGRAM
-    # for WezTerm, GHOSTTY_*/KITTY_* for the kitty graphics protocol.
+    # TERM and TERM_PROGRAM can identify tmux instead of the outer terminal.
     local term="${LC_TERMINAL:-}${TERM_PROGRAM:-}${TERM:-}"
 
     if [[ "$term" == *WezTerm* ]]; then
@@ -58,18 +50,13 @@ preview_image() {
                 "$w" "$h" "$data"
         fi
     else
-        # chafa: real pixels via the kitty graphics protocol on Ghostty/kitty,
-        # Unicode symbols everywhere else.
         local fmt=symbols
         local passthrough=()
         if [[ "$term" == *ghostty* || "$term" == *kitty* \
             || -n "${GHOSTTY_RESOURCES_DIR:-}" || -n "${KITTY_WINDOW_ID:-}" ]]; then
             fmt=kitty
             if [[ -n "${TMUX:-}" ]]; then
-                # Inside tmux the kitty escapes must be wrapped for passthrough
-                # (needs `allow-passthrough on` + chafa >= 1.14). If this chafa is
-                # too old to wrap them, degrade to symbols rather than emit
-                # graphics tmux will swallow.
+                # Kitty graphics require allow-passthrough and chafa 1.14+.
                 if chafa --help 2>&1 | grep -q -- '--passthrough'; then
                     passthrough=(--passthrough=tmux)
                 else
@@ -113,7 +100,6 @@ preview_markdown() {
             tmp=$(mktemp)
             pid_file=$(mktemp)
             local cleanup_cmd="rm -f '${tmp}' '${pid_file}'"
-            # Snapshot and hide tmux chrome in zen mode
             if [[ "$zen" == true && -n "${TMUX:-}" ]]; then
                 local _ts _tpbs
                 _ts="$(tmux show -gqv status 2>/dev/null || echo on)"
@@ -132,9 +118,7 @@ preview_markdown() {
                 ' "$file" > "$glow_input"
                 cleanup_cmd="rm -f '${glow_input}'; ${cleanup_cmd}"
             fi
-            # Background monitor: kills the pager on terminal resize so the
-            # render loop can re-render at the new width.
-            # Uses SIGWINCH (signal-driven) — zero CPU while idle.
+            # Stop the pager on resize so the loop renders at the new width.
             (
                 _spid=
                 trap 'pid=$(cat "${pid_file}" 2>/dev/null) && kill "$pid" 2>/dev/null' WINCH
@@ -149,8 +133,6 @@ preview_markdown() {
             local monitor_pid=$!
             cleanup_cmd="kill ${monitor_pid} 2>/dev/null; wait ${monitor_pid} 2>/dev/null; ${cleanup_cmd}"
             trap "${cleanup_cmd}" EXIT
-            # Render-view loop: re-renders at new width when the monitor
-            # detects a terminal resize and kills the pager
             while true; do
                 prev_w="$(tput cols)"
                 render_w="$prev_w"
@@ -167,7 +149,6 @@ preview_markdown() {
                 LESS='-R' less < "$tmp" &
                 echo $! > "$pid_file"
                 wait $! 2>/dev/null
-                # Re-render if terminal was resized while viewing
                 [[ "$(tput cols)" != "$prev_w" ]] && continue
                 break
             done
@@ -227,7 +208,6 @@ preview_binary() {
     fi
 }
 
-# Route by extension
 ext="${file##*.}"
 ext="$(printf '%s' "$ext" | tr '[:upper:]' '[:lower:]')"
 

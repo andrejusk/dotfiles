@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install Redis.
-#
-
-# Skip in Codespaces (project-specific tool)
 [[ "$DOTS_ENV" == "codespaces" ]] && { log_skip "Codespaces"; return 0; }
 
 if ! command -v redis-cli &>/dev/null; then

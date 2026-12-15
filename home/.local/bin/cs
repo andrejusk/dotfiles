@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# cs — run csearch against the current repo's per-repo trigram index.
-# The repo is inferred from your cwd, so no -f scoping is needed (one index per
-# repo). Flags are csearch/grep-style, Go-parsed (keep them separate: -i -n,
-# never -in). RE2 regex (no look-around / back-references).
-#
-#   cs <regex>        matches           cs -n <regex>   with line numbers
-#   cs -l <regex>     matching files    cs -c <regex>   per-file counts
+# Search this repo's index with an RE2 pattern: cs -i -n 'pattern'
+# Keep flags separate (-i -n, not -in). Use -l for files or -c for counts.
 set -u
 . "$HOME/.local/bin/csearch-env" 2>/dev/null || { echo "cs: cannot load csearch-env" >&2; exit 1; }
 

@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install vim plugins using native vim packages (pack/).
-#
-
 [[ "$DOTS_ENV" == "codespaces" ]] && { log_skip "Codespaces"; return 0; }
 
 vim_pack_dir="$HOME/.vim/pack/plugins/start"
@@ -28,9 +23,7 @@ done
 wait
 
 log_pass "vim plugins configured"
-# The plugins target the system vim; it's always present on real machines
-# (macOS, Codespaces) but not in the minimal CI containers, so only echo the
-# version when vim actually exists — don't abort the install if it doesn't.
+# Minimal CI images may not include Vim.
 if command -v vim &>/dev/null; then
     vim --version 2>/dev/null | sed -n '1p' | log_quote
 fi

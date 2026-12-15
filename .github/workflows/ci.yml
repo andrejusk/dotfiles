@@ -12,7 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Run the tests
       - name: Run tests (${{ matrix.dockerfile }})
         env:
           DOCKERFILE: ${{ matrix.dockerfile }}

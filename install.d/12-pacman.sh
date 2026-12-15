@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   (distros with pacman only) Install core pacman packages.
-#
-
-# pacman only
 [[ "$DOTS_PKG" != "pacman" ]] && { log_skip "Not using pacman"; return 0; }
 
 pacman_packages=(
@@ -22,7 +16,6 @@ sudo pacman -S --noconfirm --needed "${pacman_packages[@]}" &>/dev/null
 
 unset pacman_packages
 
-# Install yay (AUR helper)
 if ! command -v yay &>/dev/null; then
     log_info "Installing yay..."
     git clone https://aur.archlinux.org/yay.git /tmp/yay

@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   (distros with apk only) Install core apk packages.
-#   Covers Alpine Linux and iSH (iOS).
-#
-
-# apk only
 [[ "$DOTS_PKG" != "apk" ]] && { log_skip "Not using apk"; return 0; }
 
 apk_packages=(

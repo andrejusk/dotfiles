@@ -21,8 +21,7 @@ temp
 **/autoload
 **/pypoetry
 
-# Copilot CLI runtime/private state. These normally live in the real
-# ~/.copilot directory, but keep them out of Git if Stow ever folds it.
+# Private Copilot state if Stow links the whole directory
 home/.copilot/chats
 home/.copilot/command-history-state.json
 home/.copilot/config.json
@@ -41,16 +40,14 @@ home/.copilot/session-store.db*
 home/.copilot/settings.json.lock
 home/.copilot/sidebar-sessions-state
 
-# XDG runtime state (safety net: 23-stow.sh mkdir's ~/.local/bin so stow links
-# only bin/ scripts and never folds ~/.local into the repo — but if a fold ever
-# recurs, keep mise/gh/zsh runtime writes out of version control)
+# XDG runtime state
 home/.local/share
 home/.local/state
 
-# vim plugins (installed via install script)
+# Vim plugins
 home/.vim/pack
 
-# tmux plugins (installed via install script)
+# tmux plugins
 home/.tmux/plugins
 
 # compiled binaries
@@ -60,6 +57,6 @@ home/.tmux/wifi-rssi
 
 *.zwc
 
-# python bytecode (e.g. from linting bin/ python helpers)
+# Python bytecode
 __pycache__/
 *.pyc

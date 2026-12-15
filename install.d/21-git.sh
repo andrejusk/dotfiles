@@ -1,23 +1,6 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Install/configure git and enable the fsmonitor daemon where it is supported.
-#
-#   fsmonitor (git's built-in FSEvents/inotify daemon) avoids lstat'ing the
-#   whole working tree on every `git status`, a large win on big repos —
-#   especially under endpoint AV (Microsoft Defender), whose per-file open()
-#   scan makes status scale with file count (~1.2-2.6s -> ~0.25s on a
-#   very large monorepo). We enable it ONLY where the daemon actually works, probed at
-#   runtime, so unsupported platforms (git without the daemon: musl/Alpine, iSH,
-#   git < 2.44 on Linux) skip silently with no warnings. The setting is written
-#   to a machine-local include (~/.gitconfig.perf) so it never dirties the
-#   committed, cross-platform gitconfig.
-#
-
-# Returns 0 iff `core.fsmonitor=true` works here with no warnings/errors. Probes
-# a throwaway repo rather than guessing from version/OS, so the answer reflects
-# this exact git build and filesystem.
+# Probe this filesystem: Git can warn about fsmonitor and still exit 0.
 _dots_git_fsmonitor_supported() {
     local tmp out rc
     tmp=$(mktemp -d) || return 1
@@ -31,7 +14,6 @@ _dots_git_fsmonitor_supported() {
         | grep -qiE 'warning|fatal|error|not supported|not a git command'
 }
 
-# Install git unless present (pre-installed in the Codespaces universal image).
 if ! command -v git &>/dev/null; then
     if [[ "$DOTS_ENV" == "codespaces" ]]; then
         log_skip "git pre-installed in Codespaces"
@@ -46,14 +28,12 @@ if ! command -v git &>/dev/null; then
 fi
 command -v git &>/dev/null || { log_warn "git unavailable; skipping config"; return 0; }
 
-# Enable fsmonitor where supported (runs on every platform incl. Codespaces).
 _dots_git_perf="$HOME/.gitconfig.perf"
 if _dots_git_fsmonitor_supported; then
     git config --file "$_dots_git_perf" core.fsmonitor true
     git config --file "$_dots_git_perf" core.untrackedCache true
     log_pass "git fsmonitor enabled (fast status on large repos)"
 else
-    # Idempotent: drop a stale setting if this machine no longer supports it.
     [[ -f "$_dots_git_perf" ]] && rm -f "$_dots_git_perf"
     log_skip "git fsmonitor unsupported here; left disabled (no warnings)"
 fi

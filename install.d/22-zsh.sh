@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Configure zsh shell.
-#
-
-# install zsh
 if ! command -v zsh &> /dev/null; then
     case "$DOTS_PKG" in
         apt)
@@ -24,8 +18,7 @@ if ! command -v zsh &> /dev/null; then
     esac
 fi
 
-# Change the default shell once using the platform-native command. Running both
-# chsh and usermod repeats the same account database update on Linux.
+# On Linux, chsh and usermod update the same account database.
 current_shell="${SHELL:-}"
 if [[ "$DOTS_OS" == "linux" ]] && command -v getent &>/dev/null; then
     current_shell=$(getent passwd "$(whoami)" | cut -d: -f7)

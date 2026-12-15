@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# Heartbeat / liveness indicator for tmux status bar.
-#
-# Pressure-based activity tracking using native tmux signals:
-#   Input (keystroke/mouse):  +5 per event
-#   Output (command output):  +2 per tick
-#   Copy mode (reading):      +2 per tick
-#   Decay:                    -1 per tick
-#   Score capped at 100, floored at 0.
-#
-# Counter ticks while score > 0. Resets on tmux restart.
-# Outputs a tmux fg color that fades from teal to gray with activity.
-#
-# Also drives the tmux screensaver timer. A focused Copilot window in the
-# "working" state pauses the timer; leaving it or reaching an idle Copilot
-# state starts a fresh countdown instead of counting the agent's run time.
 
 SCORE_CAP=100
 LOCK_AFTER=300
@@ -26,7 +11,6 @@ read session_act win_act in_mode tmux_pid session_id copilot_state <<< \
     "$(tmux display-message -p '#{session_activity} #{window_activity} #{pane_in_mode} #{pid} #{session_id} #{@copilot_state}')"
 now=$(date +%s)
 
-# Load previous state
 prev_client="" prev_win="" score=0 active_total=0 srv_pid=""
 return_at="" return_show=0
 if [[ -r "$state" ]]; then
@@ -38,12 +22,11 @@ if [[ -r "$state" ]]; then
     done < "$state"
 fi
 
-# Reset if tmux server restarted
 if [[ "$srv_pid" != "$tmux_pid" ]]; then
     score=0 active_total=0 return_at="" return_show=0
 fi
 
-# Detect screensaver/lock gaps (script wasn't running for >10s)
+# A gap in status updates can indicate a screen lock.
 if [[ -f "$state" ]]; then
     last_run=$(stat -f%m "$state" 2>/dev/null || stat -c%Y "$state" 2>/dev/null || echo "$now")
     gap=$(( now - last_run ))
@@ -54,7 +37,6 @@ if [[ -f "$state" ]]; then
     fi
 fi
 
-# Score: check activity signals
 if [[ -n "$prev_client" && "$session_act" != "$prev_client" ]]; then
     (( score += 5 ))
 fi
@@ -73,19 +55,16 @@ fi
 
 (( score > 0 )) && (( active_total++ ))
 
-# Clear return flash after 4s
 if [[ -n "$return_at" ]] && (( now - return_at >= 4 )); then
     return_at="" return_show=0
 fi
 
-# Persist
 state_tmp="$state.$$.tmp"
 printf 'prev_client=%s\nprev_win=%s\nscore=%s\nactive_total=%s\nsrv_pid=%s\nreturn_at=%s\nreturn_show=%s\n' \
     "$session_act" "$win_act" "$score" "$active_total" "$tmux_pid" "$return_at" "$return_show" > "$state_tmp" \
     && mv -f "$state_tmp" "$state"
 
-# Keep screensaver state per session so independently attached sessions do not
-# reset or inhibit one another.
+# Each session needs its own idle timer.
 lock_session=0
 if [[ "$session_id" =~ ^\$[0-9]+$ && "$session_act" =~ ^[0-9]+$ ]]; then
     screensaver_state="$state_dir/screensaver.${session_id#\$}"
@@ -120,8 +99,7 @@ fi
 
 (( lock_session )) && tmux lock-session -t "$session_id"
 
-# Output: tmux color code that fades teal (#2CB494) → gray (#808080)
-# Interpolate RGB channels based on score (0-100)
+# Fade from idle grey to active teal.
 lerp() {
     local from=$1 to=$2 pct=$3
     echo $(( from + (to - from) * pct / 100 ))

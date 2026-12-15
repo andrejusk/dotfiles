@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 
-# -----------------------------------------------------------------------------
-# Description:
-#   Configure host-level MCP servers for Copilot CLI and OpenCode.
-#
-#   Copilot's public MCP base is tracked as ~/.copilot/mcp-config.base.json.
-#   Machine-local/private additions (for example pre-registered OAuth client
-#   IDs) live in ~/.copilot/mcp-config.local.json, which is not tracked. This
-#   script merges them into the real ~/.copilot/mcp-config.json that Copilot
-#   reads. OpenCode's public config is tracked directly.
-#
-
+# Put private overrides in mcp-config.local.json, not the generated config.
 COPILOT_MCP="$HOME/.copilot/mcp-config.json"
 COPILOT_MCP_BASE="$HOME/.copilot/mcp-config.base.json"
 COPILOT_MCP_LOCAL="$HOME/.copilot/mcp-config.local.json"

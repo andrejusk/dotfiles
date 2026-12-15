@@ -1,6 +1,3 @@
-#
-# alpine-base: Base Alpine image with sudo user
-#
 FROM alpine:3.21 AS base
 
 RUN apk update --quiet && \
@@ -13,16 +10,11 @@ RUN apk update --quiet && \
         sudo \
         wget
 
-# Create user with sudo privilege
 RUN useradd -r -u 1001 --create-home -m "test-user" && \
     echo "test-user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
-# Use bash as default shell
 SHELL ["/bin/bash", "-c"]
 
-#
-# source: Base image with source copied over
-#
 FROM base AS source
 
 ARG DOTFILES_DIR="/workdir/.dotfiles"
@@ -34,9 +26,6 @@ ADD --chown="test-user" install.d "$DOTFILES_DIR/install.d"
 ADD --chown="test-user" script "$DOTFILES_DIR/script"
 WORKDIR "$DOTFILES_DIR"
 
-#
-# install: Installation steps
-#
 FROM source AS install
 
 ENV USER=test-user
@@ -48,9 +37,6 @@ USER test-user
 ARG UUID="docker"
 RUN ./script/install
 
-#
-# test: Test entrypoint
-#
 FROM install AS test
 
 ADD --chown="test-user" tests "$DOTFILES_DIR/tests"
