@@ -1,5 +1,4 @@
 #!/bin/sh
-# The Copilot tmux-state extension sends window events here.
 # COPILOT_SOUND=off mutes alerts. COPILOT_SOUND_FILE sets a custom sound.
 # Set COPILOT_STATE_DEBUG to a log path to trace events.
 
@@ -7,7 +6,6 @@
     printf '%s state=%-8s pane=%s\n' "$(date '+%H:%M:%S')" "${1:-?}" "${TMUX_PANE:-none}" \
     >> "$COPILOT_STATE_DEBUG"
 
-# A terminal bell reaches the local tmux server even over SSH.
 if [ -z "$TMUX" ] || [ -z "$TMUX_PANE" ]; then
     case "$1" in
         waiting|question|error) printf '\a' > /dev/tty 2>/dev/null ;;
@@ -62,7 +60,6 @@ case "$1" in
             rename-window -t "$TMUX_PANE" -- "$2"
         ;;
     title)
-        # A task-specific name takes precedence over later generated titles.
         [ "$(tmux show-options -pqv -t "$TMUX_PANE" @copilot_topic)" = 1 ] && exit 0
         tmux rename-window -t "$TMUX_PANE" -- "$2" 2>/dev/null
         ;;
@@ -77,7 +74,6 @@ case "$1" in
         ;;
     waiting|question)
         tmux set-option -w -t "$TMUX_PANE" @copilot_state "$1" 2>/dev/null
-        # A focused window gets no pane-focus-in event to clear an unread flag.
         if [ "$(tmux display-message -p -t "$TMUX_PANE" '#{window_active}' 2>/dev/null)" != "1" ]; then
             tmux set-option -w -t "$TMUX_PANE" @copilot_unread 1 2>/dev/null
             _dots_copilot_sound

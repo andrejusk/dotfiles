@@ -1,7 +1,6 @@
 _dots_load_keybindings() {
     bindkey -e
 
-    # Ctrl+D: delete char (suppress IGNORE_EOF logout warning)
     bindkey '^D' delete-char
 
     _dots_zoxide_widget() {
@@ -124,7 +123,6 @@ _dots_load_keybindings() {
     bindkey -r '^G'
     fi
 
-    # Start with no input so fzf does not scan the repo before the first query.
     _dots_find_in_files_widget() {
         local root
         root="$(git rev-parse --show-toplevel 2>/dev/null)" || root="$PWD"
@@ -240,7 +238,6 @@ _dots_load_keybindings() {
         local colby_cmd="copilot --allow-all-tools --allow-all-paths"
         [[ -d "$session_dir" ]] || { BUFFER="$colby_cmd"; zle reset-prompt; zle accept-line; return; }
         local session
-        # Choose the initial scope from cache so fzf need not wait for a scan.
         local cache="${XDG_CACHE_HOME:-$HOME/.cache}/copilot-sessions/index.tsv"
         local scope=()
         if [[ "$PWD" != "$HOME" && -f "$cache" ]] && grep -qF -- "$PWD" "$cache"; then
@@ -333,14 +330,12 @@ for line in sys.stdin:
     zle -N _dots_stash_widget
     bindkey '^Y' _dots_stash_widget
 
-    # Restore Tab after bindkey -e
     if (( ${+widgets[fzf-completion]} )); then
         bindkey '^I' fzf-completion
     elif (( ${+widgets[_dots_lazy_comp_widget]} )); then
         bindkey '^I' _dots_lazy_comp_widget
     fi
 
-    # Expand before accepting the line so history shows the full command.
     _dots_enter_handler() {
         if [[ "$BUFFER" == "colby" || "$BUFFER" == "colby "* ]]; then
             BUFFER="${BUFFER/#colby/copilot --allow-all-tools --allow-all-paths}"

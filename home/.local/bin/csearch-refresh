@@ -13,7 +13,6 @@ command -v cindex >/dev/null 2>&1 || { echo "csearch-refresh: cindex missing" >&
 tmp=$(mktemp) || exit 1
 building="$idx.building"
 trap 'rm -f "$tmp" "$building"' EXIT
-# find-in-files checks this marker while the first index builds.
 [ "$mode" = "--all" ] && { mkdir -p "$CSEARCH_DIR"; : >"$building"; }
 
 if [ "$mode" = "--stdin0" ]; then
@@ -28,10 +27,8 @@ else
         | while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done >"$tmp"
 fi
 
-# With no paths, cindex reindexes every known file.
 [ -s "$tmp" ] || exit 0
 
-# The watcher and manual builds share this lock.
 lock="$idx.lock"
 i=0
 until mkdir "$lock" 2>/dev/null; do

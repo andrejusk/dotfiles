@@ -53,7 +53,6 @@ fi
 observer_pid=$!
 
 while IFS= read -r _notification; do
-    # The distributed notification can arrive just before defaults updates.
     sleep 0.1
     "$script_dir/sync-theme.sh"
 done < "$events"

@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# The ^F picker expects path:line:text. Use ripgrep until the index is ready.
 set -u
 
 . "$HOME/.local/bin/csearch-env" 2>/dev/null || true
 
-MIN=3                    # csearch needs a >=3-char literal for the trigram prefilter
-MAX="${FF_MAX:-500}"     # cap matches; also SIGPIPEs csearch early on broad queries
-STALE_MIN=30             # a build marker older than this (minutes) is treated as dead
+MIN=3
+MAX="${FF_MAX:-500}"
+STALE_MIN=30
 
 _idx_path() {
     command -v csearch_index_for >/dev/null 2>&1 || return 0
     csearch_index_for "$1" 2>/dev/null || true
 }
 
-# csearch_index_for requires an absolute path.
 _abs() { (cd "$1" 2>/dev/null && pwd) || printf '%s' "$1"; }
 
 _building() {
@@ -35,11 +33,11 @@ case "${1:-}" in
         ;;
     --ensure-index)
         root="$(_abs "${2:-$PWD}")"
-        command -v cindex >/dev/null 2>&1 || exit 0   # no csearch tooling (e.g. no Defender)
+        command -v cindex >/dev/null 2>&1 || exit 0
         idx="$(_idx_path "$root")"
-        [ -n "$idx" ] || exit 0                       # not under $WORKSPACE -> ripgrep only
-        [ -f "$idx" ] && exit 0                       # already indexed
-        _building "$idx" && exit 0                    # a build is already running
+        [ -n "$idx" ] || exit 0
+        [ -f "$idx" ] && exit 0
+        _building "$idx" && exit 0
         nohup csearch-refresh "$root" --all >/dev/null 2>&1 &
         exit 0
         ;;

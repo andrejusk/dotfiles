@@ -21,7 +21,7 @@ temp
 **/autoload
 **/pypoetry
 
-# Private Copilot state if Stow links the whole directory
+# Private Copilot state
 home/.copilot/chats
 home/.copilot/command-history-state.json
 home/.copilot/config.json

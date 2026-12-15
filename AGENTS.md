@@ -1,8 +1,8 @@
 # Agent instructions
 
 Prioritise shell speed, portability, minimal dependencies, accessibility and
-idempotency, in that order. Flag conflicts with these decisions.
-Prefer clear names. Document manual steps and non-obvious constraints only.
+idempotency, in that order. Flag conflicts.
+Prefer clear names. Document setup and usage only.
 
 ## Shell
 

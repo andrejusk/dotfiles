@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Show the 30-second p90 power draw, including charging power.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 state_dir="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/tmux}"

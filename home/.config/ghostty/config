@@ -1,7 +1,6 @@
 theme = light:dots-light,dark:dots-dark
 window-theme = auto
 
-# Higher contrast exposes the prompt's hidden padding characters.
 minimum-contrast = 1
 
 # Update manually: brew upgrade --cask --greedy ghostty
@@ -10,7 +9,6 @@ auto-update = off
 background-opacity = 0.96
 background-blur = true
 
-# Avoid redrawing the static grid while idle.
 custom-shader = shaders/paper.glsl
 custom-shader-animation = false
 
@@ -38,7 +36,6 @@ font-feature = +calt, +liga, +dlig, +ss01, +ss02, +ss03, +ss05, +ss07, +ss08
 adjust-cell-height = 16%
 adjust-underline-position = 2
 
-# Remote hosts need both TERM and the xterm-ghostty terminfo entry.
 shell-integration-features = cursor,title,path,ssh-env,ssh-terminfo
 
 # Grant Ghostty access in System Settings > Privacy & Security > Accessibility.

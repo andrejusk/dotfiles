@@ -14,10 +14,8 @@ elif [[ -n "${DISPLAY:-}" ]] && command -v xclip >/dev/null 2>&1; then
 elif [[ -n "${DISPLAY:-}" ]] && command -v xsel >/dev/null 2>&1; then
     read_input "$@" | xsel --clipboard --input
 else
-    # OSC 52 reaches the terminal clipboard over SSH.
     payload="$(read_input "$@" | base64 | tr -d '\n')"
     seq="$(printf '\033]52;c;%s\a' "$payload")"
-    # Wrap for tmux passthrough (doubling the leading ESC) when inside tmux.
     [[ -n "${TMUX:-}" ]] && seq="$(printf '\033Ptmux;\033%s\033\\' "$seq")"
     { printf '%s' "$seq" > /dev/tty; } 2>/dev/null || printf '%s' "$seq"
 fi

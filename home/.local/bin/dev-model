@@ -54,7 +54,6 @@ start_server() {
         log "swapping model on :$port ($cur → $model)"; stop_server --port "$port"
     fi
 
-    # Download before the first request. Xet can stall on managed networks.
     : > "$STATE/$port.log"
     if command -v uvx >/dev/null 2>&1; then
         log "fetching weights for $model (resumes/verifies; tail: dev-model logs --port $port)..."
@@ -154,7 +153,7 @@ pick() {
               --header 'pick a model to serve on :'"$PORT_DEFAULT"'  (enter=serve)')" || return 1
     id="$(printf '%s' "$row" | cut -f1)"; [ -n "$id" ] || return 1
     start_server --model "$id"
-    echo "mlx/$id"   # opencode model reference
+    echo "mlx/$id"
 }
 
 current() {
@@ -180,7 +179,6 @@ pull() {
     _pull_log "pulling $n model(s) sequentially (resumable) — $(date)"
     for id in "${ids[@]}"; do
         i=$((i+1))
-        # Let hf verify the shards: failed downloads can lack .incomplete files.
         _pull_log "[$i/$n] ↓ $id  ($(date +%H:%M))"
         if HF_HUB_DISABLE_XET=1 uvx --from huggingface_hub hf download "$id" 2>&1 | tee -a "$pull_log"; then
             _pull_log "[$i/$n] ✓ done: $id"; ok=$((ok+1))
@@ -201,7 +199,7 @@ case "${1:-start}" in
     pick)    shift 2>/dev/null || true; pick ;;
     current) shift; current "$@" ;;
     warm)    shift; warm_server "$@" ;;
-    --model|--port|--warm) start_server "$@" ;;   # bare flags → start
+    --model|--port|--warm) start_server "$@" ;;
     -h|--help) grep '^#' "$0" | sed 's/^# \{0,1\}//' | head -n 25 ;;
     *) die "unknown command: $1 (try: dev-model --help)" ;;
 esac

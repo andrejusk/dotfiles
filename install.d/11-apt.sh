@@ -11,7 +11,6 @@ apt_packages=(
     wget
 )
 
-# Skip the slow dpkg scan on preconfigured Codespaces images.
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     log_skip "Core apt packages provided by Codespaces"
     unset apt_packages

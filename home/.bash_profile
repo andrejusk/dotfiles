@@ -1,4 +1,3 @@
-# Switch to zsh if available (chsh doesn't persist in containers/Codespaces)
 if [[ -z "${ZSH_VERSION:-}" ]]; then
     if command -v zsh &>/dev/null; then
         exec zsh -l

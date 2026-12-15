@@ -2,14 +2,12 @@
 set -eo pipefail
 
 if [[ -t 1 && -n "$TERM" && "$TERM" != "dumb" ]]; then
-    # Theme detection: explicit > COLORFGBG > macOS appearance > dark
     if [[ -z "${DOTS_THEME:-}" ]]; then
         if [[ -n "${COLORFGBG:-}" ]]; then
             _bg="${COLORFGBG##*;}"
             if (( _bg >= 7 )); then DOTS_THEME=light; else DOTS_THEME=dark; fi
             unset _bg
         elif [[ "$OSTYPE" == darwin* ]]; then
-            # AppleInterfaceStyle exists only in Dark mode; its absence means Light.
             if [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]]; then
                 DOTS_THEME=dark
             else
@@ -21,7 +19,6 @@ if [[ -t 1 && -n "$TERM" && "$TERM" != "dumb" ]]; then
     fi
 
     if [[ "$DOTS_THEME" == light ]]; then
-        # Darker, saturated tones for legibility on light backgrounds
         TEAL=$'\033[38;2;26;120;100m'
         TEAL_BOLD=$'\033[1;38;2;26;120;100m'
         RED=$'\033[38;2;176;64;16m'
@@ -61,7 +58,6 @@ export -f log_info log_pass log_skip log_warn log_error log_debug log_quote log_
 printf "\n\t${TEAL} <<< ${TEAL_BOLD}dots${TEAL} >>> ${NC}\n"
 printf "\t${GREY}==============${NC}\n\n"
 
-# Some versions of date print %N literally.
 if date +%s%N 2>/dev/null | grep -qE '^[0-9]+$'; then
     now_ns() { date +%s%N; }
 else
@@ -102,7 +98,6 @@ case "$OSTYPE" in
         ;;
 esac
 
-# Defender scans each file ripgrep opens. Enable indexed search on those Macs.
 export DOTS_DEFENDER=""
 if [[ "$DOTS_OS" == "macos" ]] && { [[ -d "/Applications/Microsoft Defender.app" ]] || command -v mdatp &>/dev/null; }; then
     DOTS_DEFENDER="1"
@@ -158,7 +153,6 @@ run() {
         fi
     } | log_quote
 
-    # Share one Homebrew inventory across all targets.
     if [[ "$DOTS_PKG" == "brew" ]]; then
         log_info "Caching brew package lists..."
         local cask_versions_tmp=$(mktemp)

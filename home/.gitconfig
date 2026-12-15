@@ -1,7 +1,6 @@
 [include]
   path = ~/.gitconfig.local
 
-# The installer writes this include only where Git supports fsmonitor.
 [include]
   path = ~/.gitconfig.perf
 

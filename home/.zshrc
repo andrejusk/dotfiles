@@ -7,7 +7,6 @@
 
 _dots_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/dots"
 
-# Invalidate cached init scripts when the binary changes.
 _dots_cached_eval() {
     local name="$1" bin="$2"; shift 2
     local cache="$_dots_cache_dir/${name}.zsh"
@@ -56,8 +55,6 @@ _dots_cache_ls_colors
 
 [[ -f ~/.aliases ]] && source ~/.aliases
 
-# Load completion on the first Tab.
-
 _dots_init_completion() {
     local comp_dir="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions"
     [[ -d "$comp_dir" ]] && fpath=("$comp_dir" $fpath)
@@ -65,8 +62,6 @@ _dots_init_completion() {
     autoload -Uz compinit
     local dump="$HOME/.zcompdump"
     if [[ -f "$dump" ]]; then
-        # Reuse the dump now and rebuild it for the next shell.
-        # -i prevents compinit from prompting in the background job.
         compinit -C -d "$dump"
         zmodload -F zsh/stat b:zstat 2>/dev/null
         local -a dump_stat
@@ -89,7 +84,6 @@ _dots_init_completion() {
 
 _dots_lazy_comp_widget() {
     _dots_init_completion
-    # Point fzf fallback to real completion before removing this widget
     fzf_default_completion=expand-or-complete
     zle -D _dots_lazy_comp_widget
     if (( ${+widgets[fzf-completion]} )); then
@@ -124,7 +118,6 @@ _dots_load_mise() {
     _dots_cached_eval mise "$bin" mise activate --shims zsh
 }
 
-# Widgets and zoxide need these options before fzf loads.
 _dots_set_fzf_theme() {
     [[ -n "${commands[fzf]:-}" ]] || return
     if [[ "$DOTS_THEME" == light ]]; then
@@ -198,7 +191,6 @@ if [[ -n "${TMUX:-}" && -n "${commands[tmux]:-}" ]]; then
     tmux set-option -p @dots_theme_listener 1 2>/dev/null
 fi
 
-# Load widgets after the first prompt but before the first keystroke.
 autoload -Uz add-zle-hook-widget
 _dots_lazy_widgets() {
     _dots_load_fzf
@@ -209,7 +201,6 @@ add-zle-hook-widget zle-line-init _dots_lazy_widgets
 
 [[ -n "$ZSH_BENCH" ]] && zprof || true
 
-# Agency is optional and only added on persistent macOS hosts.
 if [[ "$OSTYPE" == darwin* && -z "${CODESPACES:-}" &&
       -d "$XDG_CONFIG_HOME/agency/CurrentVersion" &&
       ":$PATH:" != *":$XDG_CONFIG_HOME/agency/CurrentVersion:"* ]]; then

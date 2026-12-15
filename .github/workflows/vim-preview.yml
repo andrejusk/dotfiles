@@ -32,10 +32,8 @@ jobs:
           script: |
             const fs = require('fs');
             
-            // === GENERATE HTML PREVIEW ===
             const vimrc = fs.readFileSync('home/.vimrc', 'utf8');
             
-            // Parse highlight definitions
             const highlights = {};
             const highlightRegex = /^highlight\s+(\w+)\s+(.+)$/gm;
             let match;
@@ -204,7 +202,6 @@ jobs:
             
             const browser = await chromium.launch();
             const page = await browser.newPage();
-            // Use tall viewport to ensure all elements render with correct bounding boxes
             await page.setViewportSize({ width: 1200, height: 4000 });
             await page.goto('file:///tmp/preview.html');
             await page.waitForLoadState('networkidle');
@@ -219,7 +216,6 @@ jobs:
                 continue;
               }
               
-              // Create a wrapper div for combined screenshot
               const headingBox = await heading.boundingBox();
               const preBox = await pre.boundingBox();
               if (!headingBox || !preBox) continue;
@@ -255,7 +251,6 @@ jobs:
               go: 'Go', ruby: 'Ruby', markdown: 'Markdown', diff: 'Git Diff', ui: 'UI Elements'
             };
             
-            // Create release for this commit
             const tag = `vim-preview-${sha}`;
             const { data: release } = await github.rest.repos.createRelease({
               owner, repo, tag_name: tag,
@@ -264,7 +259,6 @@ jobs:
               prerelease: true
             });
             
-            // Upload images
             const urls = {};
             for (const file of files) {
               const { data: asset } = await github.rest.repos.uploadReleaseAsset({
@@ -274,7 +268,6 @@ jobs:
               urls[file.replace('.png', '')] = asset.browser_download_url;
             }
             
-            // Hide previous preview comments
             const { data: comments } = await github.rest.issues.listComments({
               owner, repo, issue_number: prNumber
             });
@@ -284,7 +277,6 @@ jobs:
               }
             }
             
-            // Create new comment
             const fullSha = context.payload.pull_request.head.sha;
             const commitUrl = `https://github.com/${owner}/${repo}/commit/${fullSha}`;
             const workflowUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;

@@ -63,26 +63,22 @@ rm -f "$HOME/.ssh/config"
 
 mkdir -p "$HOME/.config"
 mkdir -p "$HOME/.ssh"
-# Create real directories so Stow cannot symlink runtime state into the repo.
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.config/zed"
 mkdir -p "$HOME/.config/opencode"
 mkdir -p "$HOME/.copilot/hooks" "$HOME/.copilot/extensions"
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
-    # Avoid installing Stow through apt on every new Codespace.
     _dots_link_tree "$root_dir/home" "$HOME"
 else
     stow --dir="$root_dir" --target="$HOME" home
 fi
 
-# Use the Git identity provided by Codespaces.
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     rm -f "$HOME/.gitconfig.local"
 fi
 
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/dots/path"
 
-# Do not write compiled files into the Codespaces checkout.
 if [[ "$DOTS_ENV" != "codespaces" ]] && command -v zsh &>/dev/null; then
     zsh -c '
         for f in ~/.zsh/*.zsh ~/.aliases ~/.profile(N); do

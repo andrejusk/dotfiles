@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-# Probe this filesystem: Git can warn about fsmonitor and still exit 0.
 _dots_git_fsmonitor_supported() {
     local tmp out rc
     tmp=$(mktemp -d) || return 1
@@ -48,7 +47,6 @@ _dots_git_signing() {
         log_skip "SSH commit signing (SSH setup skipped or managed by Codespaces)"
         return 0
     fi
-    # --global can miss the XDG file when ~/.gitconfig also exists.
     if git -C "$HOME" config --get-regexp '^(user\.signingkey|gpg\.format|commit\.gpgsign)$' >/dev/null; then
         log_skip "Keeping existing Git signing settings"
         return 0
@@ -67,7 +65,6 @@ _dots_git_signing() {
         return 0
     fi
 
-    # Git reads the XDG config alongside the Stow-managed ~/.gitconfig.
     mkdir -p "${config%/*}"
     git config --file "$config" gpg.format ssh
     git config --file "$config" user.signingkey "$key"

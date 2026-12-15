@@ -1,5 +1,5 @@
 {
-  // Zed calls dev-model locally even over SSH. If asked for a key, use "local".
+  // If Zed asks for an MLX key, enter "local".
   "language_models": {
     "openai_compatible": {
       "MLX": {

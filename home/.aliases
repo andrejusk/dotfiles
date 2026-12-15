@@ -1,4 +1,3 @@
-# Reset terminal mouse tracking (fixes stuck mouse mode after unclean SSH disconnect)
 _dots_reset_mouse() {
     printf '\e[?9l\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1015l\e[?25h'
 }
@@ -15,7 +14,6 @@ alias zen='curl -s https://api.github.com/zen && echo'
 alias la='ls -la'
 alias vi='vim'
 
-# bottom: load the palette config matching the active theme (light/dark)
 btm() {
     case " $* " in
         *" -C "*|*" --config_location "*) command btm "$@" ;;

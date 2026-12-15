@@ -23,7 +23,6 @@ if [[ -d "$file" ]]; then
     exit 0
 fi
 
-# fzf execute() inherits FZF_PREVIEW_COLUMNS but sends output to the terminal.
 is_fzf() { [[ -n "${FZF_PREVIEW_COLUMNS:-}" && ! -t 1 ]]; }
 
 preview_image() {
@@ -35,11 +34,9 @@ preview_image() {
         w="$(tput cols)"
         h="$(tput lines)"
     fi
-    # TERM and TERM_PROGRAM can identify tmux instead of the outer terminal.
     local term="${LC_TERMINAL:-}${TERM_PROGRAM:-}${TERM:-}"
 
     if [[ "$term" == *WezTerm* ]]; then
-        # WezTerm: native inline image protocol (works through tmux passthrough)
         local data
         data="$(base64 < "$file")"
         if [[ -n "${TMUX:-}" ]]; then
@@ -56,7 +53,6 @@ preview_image() {
             || -n "${GHOSTTY_RESOURCES_DIR:-}" || -n "${KITTY_WINDOW_ID:-}" ]]; then
             fmt=kitty
             if [[ -n "${TMUX:-}" ]]; then
-                # Kitty graphics require allow-passthrough and chafa 1.14+.
                 if chafa --help 2>&1 | grep -q -- '--passthrough'; then
                     passthrough=(--passthrough=tmux)
                 else
@@ -110,7 +106,6 @@ preview_markdown() {
             fi
             local glow_input="$file"
             if [[ "$zen" == true ]]; then
-                # Strip URLs for cleaner reading in zen mode
                 glow_input=$(mktemp).md
                 perl -pe '
                     s/\[([^\]]+)\]\([^\)]+\)/[$1](#)/g;
@@ -118,7 +113,6 @@ preview_markdown() {
                 ' "$file" > "$glow_input"
                 cleanup_cmd="rm -f '${glow_input}'; ${cleanup_cmd}"
             fi
-            # Stop the pager on resize so the loop renders at the new width.
             (
                 _spid=
                 trap 'pid=$(cat "${pid_file}" 2>/dev/null) && kill "$pid" 2>/dev/null' WINCH
@@ -233,7 +227,6 @@ case "$ext" in
         preview_archive
         ;;
     *)
-        # MIME fallback for extensionless or ambiguous files
         mime="$(file --mime-type -b "$file" 2>/dev/null || echo "unknown")"
         case "$mime" in
             image/*)

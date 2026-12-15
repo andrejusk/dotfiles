@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
-# DOTS_THEME is the last result, not an override. Recheck appearance on focus.
 
 if [ "$DOTS_THEME_OVERRIDE" = light ] || [ "$DOTS_THEME_OVERRIDE" = dark ]; then
     printf '%s\n' "$DOTS_THEME_OVERRIDE"
@@ -7,7 +6,6 @@ if [ "$DOTS_THEME_OVERRIDE" = light ] || [ "$DOTS_THEME_OVERRIDE" = dark ]; then
 fi
 
 if [ "$(uname)" = Darwin ]; then
-    # AppleInterfaceStyle exists only in Dark mode; its absence means Light.
     if [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" = Dark ]; then
         printf 'dark\n'
     else

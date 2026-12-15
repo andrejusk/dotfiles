@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# The ^E picker expects TSV: status, relative display path, absolute path to open.
 
 root="${1:-.}"
 cd "$root" 2>/dev/null || exit 0
-root="$PWD" # absolutise
+root="$PWD"
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null)"
 edit_log="${XDG_DATA_HOME:-$HOME/.local/share}/edit/log"
 
@@ -15,7 +14,6 @@ edit_log="${XDG_DATA_HOME:-$HOME/.local/share}/edit/log"
             if (idx) { f = substr(line, idx+1); cnt[f]++; ts[f] = substr(line, 1, idx-1)+0 }
         }
         close(logfile)
-        # Git reports repo-relative paths, but rg uses the current directory.
         if (repo_root != "") {
             cmd = "git status --porcelain . 2>/dev/null"
             while ((cmd | getline line) > 0) {

@@ -1,4 +1,4 @@
-(( ${+PROMPT_MIN_DURATION} ))  || typeset -gi PROMPT_MIN_DURATION=2    # show duration after N seconds
+(( ${+PROMPT_MIN_DURATION} ))  || typeset -gi PROMPT_MIN_DURATION=2
 
 typeset -gi _dots_prompt_cmd_start=0
 typeset -gi _dots_prompt_cmd_ran=0
@@ -118,7 +118,6 @@ _dots_abbrev_path() {
 _dots_session() {
     local name=""
     if [[ -n "$CODESPACE_NAME" ]]; then
-        # Omit the random suffix from the Codespace name.
         name="${CODESPACE_NAME%-*}"
     elif [[ -n "$SSH_CONNECTION" || -n "$SSH_CLIENT" || -n "$SSH_TTY" ]]; then
         name="%n@%m"
@@ -137,7 +136,6 @@ _dots_git_info_sync() {
     
     local first_line="${output%%$'\n'*}"
     
-    # Extract branch from "## branch...remote [ahead N, behind M]"
     if [[ "$first_line" == "## "* ]]; then
         branch="${first_line#\#\# }"
         if [[ "$branch" == "HEAD (no branch)" ]]; then
@@ -159,7 +157,7 @@ _dots_git_info_sync() {
     
     local -a counts
     counts=( $(awk '
-        NR == 1 { next }  # Skip branch line
+        NR == 1 { next }
         /^\?\?/ { untracked++; next }
         {
             x = substr($0, 1, 1)
@@ -174,7 +172,6 @@ _dots_git_info_sync() {
     unstaged=${counts[2]:-0}
     untracked=${counts[3]:-0}
     
-    # Branch pill: grey for main/master, inverted teal for feature, amber for detached
     local branch_pill
     if (( detached )); then
         branch_pill="${_dots_pc[dark]}${_dots_pc[dark_bg]}${_dots_pc[orange]}${branch}${_dots_pc[reset]}${_dots_pc[dark]}${_dots_pc[reset]}"
@@ -246,7 +243,6 @@ _dots_git_async_start() {
     local git_dir
     git_dir=$(git rev-parse --git-dir 2>/dev/null) || return
     
-    # Cancel any pending async job (reuse single worker)
     if [[ -n "$_dots_git_async_fd" ]]; then
         exec {_dots_git_async_fd}<&- 2>/dev/null
         zle -F "$_dots_git_async_fd" 2>/dev/null
@@ -279,10 +275,8 @@ _dots_preexec() {
 _dots_precmd() {
     local e=$? d=0
     printf '\e[?25h'
-    # Only show exit code if a command actually ran
     (( _dots_prompt_cmd_ran )) || e=0
     _dots_prompt_cmd_ran=0
-    # First prompt should never show error from shell init
     [[ -z "$_dots_first_prompt" ]] && { _dots_first_prompt=1; e=0; }
     
     local rp_parts=()
@@ -303,7 +297,6 @@ _dots_precmd() {
     
     RPROMPT="${(j: :)rp_parts}"
     
-    # On directory change, clear git info until async refreshes
     if [[ "$PWD" != "$_dots_git_info_pwd" ]]; then
         _dots_git_info_pwd="$PWD"
         _dots_git_info_result=""

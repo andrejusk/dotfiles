@@ -2,7 +2,6 @@
 
 [[ "$DOTS_OS" != "macos" ]] && { log_skip "Not macOS"; return 0; }
 
-# BSD ls ignores LS_COLORS. Use gls from coreutils.
 formulae=(coreutils dockutil)
 for formula in "${formulae[@]}"; do
     if ! echo "$BREW_FORMULAE" | grep -q "^${formula}$"; then

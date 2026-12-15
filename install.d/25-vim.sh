@@ -23,7 +23,6 @@ done
 wait
 
 log_pass "vim plugins configured"
-# Minimal CI images may not include Vim.
 if command -v vim &>/dev/null; then
     vim --version 2>/dev/null | sed -n '1p' | log_quote
 fi

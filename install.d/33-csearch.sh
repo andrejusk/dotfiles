@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-# bootstrap-workspace.sh and find-in-files build the initial indexes.
 [[ -z "$DOTS_DEFENDER" ]] && { log_skip "No enforced Defender (rg is fast here)"; return 0; }
 
 if ! command -v cindex &>/dev/null; then
@@ -12,14 +11,12 @@ if [[ ! -x "$HOME/.local/bin/csearch-watch" ]]; then
     return 0
 fi
 
-# fswatch has no mise backend.
 if ! echo "$BREW_FORMULAE" | grep -q "^fswatch$"; then
     log_info "Installing fswatch..."
     brew install fswatch
 fi
 echo "$BREW_FORMULA_VERSIONS" | grep -E "^fswatch " | log_quote || true
 
-# launchd does not expand $HOME.
 LABEL="uk.andrejus.csearch-watch"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 WATCH="$HOME/.local/bin/csearch-watch"

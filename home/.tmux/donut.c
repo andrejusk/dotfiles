@@ -37,7 +37,6 @@ static void restore_tmux(void) {
 static void cleanup(void) {
     printf("\033[?1006l\033[?1000l\033[?1049l\033[?25h\033[0m");  /* SGR off + mouse off + main screen + cursor + reset */
     fflush(stdout);
-    /* Drain any leftover input (partial mouse/key escape sequences) */
     tcflush(STDIN_FILENO, TCIFLUSH);
     tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
     restore_tmux();
@@ -74,7 +73,6 @@ static void write_all(int fd, const char *buf, int len) {
 }
 
 #define N_SHADES 64
-/* Blank dim cells so they fade into the terminal's own background. */
 #define DIM_CUTOFF 8
 static char SHADE_ESC[N_SHADES][28];
 static int  SHADE_LEN[N_SHADES];
@@ -89,9 +87,6 @@ static int  esc_clk_fg_len;
 static char esc_clk_sh[32];
 static int  esc_clk_sh_len;
 
-/* Read input, return 1 if should quit. Ignores mouse release events.
- * X11 basic: \033[M btn x y (release: btn & 3 == 3)
- * SGR extended: \033[<btn;x;yM (press) or \033[<btn;x;ym (release) */
 static int check_quit(void) {
     char ch;
     if (read(STDIN_FILENO, &ch, 1) != 1) return 0;
@@ -111,7 +106,6 @@ static int check_quit(void) {
                 }
                 return 1;  /* press */
             }
-            /* Regular escape sequence (arrows etc) ends at alpha */
             if (c >= 'A' && c <= 'Z' && c != 'M') return 1;
             if (c >= 'a' && c <= 'z' && c != 'm') return 1;
         }
@@ -126,7 +120,6 @@ static void init_palette(float dim) {
         float t = (float)i / (N_SHADES - 1);
         int r, g, b;
         if (light_mode) {
-            /* Light backgrounds need a darker teal as intensity rises. */
             if (t <= 0.45f) {
                 float s = t / 0.45f;
                 r = 190 - (int)(120 * s);
@@ -203,7 +196,6 @@ static void mat_init(int W, int H) {
     for (int r = 0; r < MAX_H; r++)
         for (int c = 0; c < MAX_W; c++)
             mat_grid[r][c] = MCHARS[rand() % N_MCHARS];
-    /* Pre-simulate so rain covers screen from frame 1 */
     for (int i = 0; i < H * 3; i++) mat_update(W, H, 1.0f);
 }
 
@@ -215,7 +207,6 @@ static void mat_update(int W, int H, float dt) {
         if (hr >= 0 && hr < H)
             mat_grid[hr][c] = MCHARS[rand() % N_MCHARS];
     }
-    /* Changing glyphs can make the surface appear to wobble. */
     if (sparse_flicker) {
         int flickers = W * H / 200;
         for (int i = 0; i < flickers; i++) {
@@ -246,7 +237,6 @@ static const char *BFONT[10][7] = {
     {" ### ","#   #","#   #"," ####","    #","    #"," ### "},  /* 9 */
 };
 
-/* Four 10-column digits, a 2-column colon and four 2-column gaps. */
 #define CLK_PX_W 50
 #define CLK_PX_H 7
 
@@ -381,7 +371,6 @@ int main(int argc, char **argv) {
                     + (tv_start.tv_usec - tv_prev.tv_usec) / 1000.0f;
         tv_prev = tv_start;
 
-        /* Resumed from sleep/screen lock — discard stale buffered frames */
         if (dt_ms > 500.0f) {
             tcflush(STDOUT_FILENO, TCOFLUSH);
             dt_scale = 1.0f;
@@ -533,7 +522,6 @@ int main(int argc, char **argv) {
         int cbox_x = (W - cbox_w) / 2 + clk_dx;
         int cbox_y = 1 + clk_dy;
 
-        /* Clamp to screen — hide clock if terminal too small */
         int show_clock = (W >= cbox_w + 2 && H >= cbox_h + 2);
         if (show_clock) {
             if (cbox_x < 0) cbox_x = 0;
@@ -554,7 +542,6 @@ int main(int argc, char **argv) {
             int rs = r * W;
             int row_in_cbox = (show_clock && r >= cbox_y && r < cbox_y + cbox_h);
 
-            /* Find column bounds — only render non-empty region */
             int first_col = W, last_col = -1;
             for (int c = 0; c < W; c++)
                 if (sbuf[rs + c] >= 0) { first_col = c; break; }
@@ -567,13 +554,11 @@ int main(int argc, char **argv) {
             }
 
             if (last_col < 0) {
-                /* Empty row — clear any stale content */
                 memcpy(p, "\033[K", 3); p += 3;
                 if (r < H - 1) *p++ = '\n';
                 continue;
             }
 
-            /* Skip leading empties: cursor jump + clear for stale content */
             if (first_col > 10) {
                 p += sprintf(p, "\033[%dG\033[1K", first_col + 1);
             } else {
@@ -696,7 +681,6 @@ int main(int argc, char **argv) {
         /* Fixed 24fps target */
         float target_ms = 41.6f;
 
-        /* Sleep until deadline or keypress via select() */
         gettimeofday(&tv_end, NULL);
         float spent = (tv_end.tv_sec - tv_start.tv_sec) * 1000.0f
                     + (tv_end.tv_usec - tv_start.tv_usec) / 1000.0f;

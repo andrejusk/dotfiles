@@ -45,7 +45,6 @@ fi
 log_pass "tmux configured"
 tmux -V | log_quote
 
-# Clone plugins directly to avoid an interactive prefix + I.
 if command -v git &> /dev/null; then
     tmux_plugin_dir="$HOME/.tmux/plugins"
     mkdir -p "$tmux_plugin_dir"
@@ -73,7 +72,6 @@ if command -v git &> /dev/null; then
         echo "$name" | log_quote
     done
 
-    # An empty save can make tmux-resurrect close the only session.
     resurrect_dir="${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect"
     if [[ -f "$resurrect_dir/last" && ! -s "$resurrect_dir/last" ]]; then
         rm -f "$resurrect_dir/last"

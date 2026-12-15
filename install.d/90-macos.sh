@@ -10,7 +10,6 @@ _defaults_set() {
     defaults write "$domain" "$key" "$type" "$value"
 }
 
-# Trackpad gestures also read the per-host NSGlobalDomain settings.
 _defaults_set_ch() {
     local key="$1" type="$2" value="$3"
     local current
@@ -56,12 +55,11 @@ _defaults_set NSGlobalDomain NSAutomaticDashSubstitutionEnabled -bool false
 _defaults_set NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
 _defaults_set NSGlobalDomain WebAutomaticSpellingCorrectionEnabled -bool false
 
-# Dictation (on-device; hold Globe 🌐 key to dictate)
+# Hold Globe to dictate.
 _defaults_set com.apple.assistant.support "Dictation Enabled" -bool true
 _defaults_set com.apple.HIToolbox AppleDictationAutoEnable -int 1
 _defaults_set com.apple.HIToolbox AppleFnUsageType -int 3
 
-# Leave light and dark mode to System Settings.
 _defaults_set -globalDomain AppleAquaColorVariant -int 6
 _defaults_set -globalDomain AppleHighlightColor -string "0.172549 0.705882 0.580392"
 
@@ -74,7 +72,6 @@ _defaults_set com.apple.controlcenter "NSStatusItem Visible AccessibilityShortcu
 _defaults_set com.apple.controlcenter "NSStatusItem VisibleCC AccessibilityShortcuts" -bool false
 _defaults_set ~/Library/Preferences/ByHost/com.apple.controlcenter.plist AccessibilityShortcuts -int 24
 
-# Use the AppKit status item flag for apps without a menu bar preference.
 
 if _app_present "Rectangle"; then
     _defaults_set com.knollsoft.Rectangle hideMenubarIcon -bool true
@@ -119,7 +116,6 @@ _defaults_set com.apple.finder FXPreferredViewStyle -string nlsv
 # Spotlight
 _defaults_set com.apple.Spotlight MenuItemHidden -int 1
 
-# Keep Spotlight from reindexing large repositories and build output.
 for _spotlight_exclude in "$HOME/Workspace"; do
     mkdir -p "$_spotlight_exclude"
     touch "$_spotlight_exclude/.metadata_never_index"
@@ -130,15 +126,14 @@ unset _spotlight_exclude
 _defaults_set com.apple.dock show-recents -bool false
 _defaults_set com.apple.dock scroll-to-open -bool true
 _defaults_set com.apple.dock tilesize -int 62
-# Bottom-left hot corner -> Start Screen Saver (5), no modifier key (0).
+# Bottom-left hot corner: start the screen saver.
 _defaults_set com.apple.dock wvous-bl-corner -int 5
 _defaults_set com.apple.dock wvous-bl-modifier -int 0
 
-# Edge tiling conflicts with Rectangle.
 _defaults_set com.apple.WindowManager EnableTilingByEdgeDrag -bool false
 _defaults_set com.apple.WindowManager EnableTopTilingByEdgeDrag -bool false
 
-# Keep three-finger swipes for Mission Control and switching spaces.
+# Swipe with three fingers for Mission Control and Spaces.
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool false
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerHorizSwipeGesture -int 2
 _defaults_set com.apple.AppleMultitouchTrackpad TrackpadThreeFingerVertSwipeGesture -int 2
@@ -149,10 +144,8 @@ _defaults_set_ch com.apple.trackpad.threeFingerDragGesture -int 0
 _defaults_set_ch com.apple.trackpad.threeFingerHorizSwipeGesture -int 2
 _defaults_set_ch com.apple.trackpad.threeFingerVertSwipeGesture -int 2
 
-# Use traditional scrolling.
 _defaults_set NSGlobalDomain com.apple.swipescrolldirection -bool false
 
-# Tiling + trackpad changes require a logout (or WindowServer restart) to apply.
 log_info "Restart Control Center/SystemUIServer to refresh menu bar items"
 log_info "Restart Finder/Dock to apply: osascript -e 'quit app \"Finder\"'"
 log_info "Log out/in to apply tiling + trackpad changes"

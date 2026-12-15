@@ -9,7 +9,7 @@ log_pass "Rectangle installed"
 echo "$BREW_CASK_VERSIONS" | grep "^rectangle " | log_quote || true
 
 _rect_changed=0
-_rect_set() {  # key type value human-label
+_rect_set() {
     if [[ "$(defaults read com.knollsoft.Rectangle "$1" 2>/dev/null)" != "$3" ]]; then
         defaults write com.knollsoft.Rectangle "$1" "$2" "$3"
         _rect_changed=1
@@ -21,7 +21,6 @@ _rect_set() {  # key type value human-label
 
 _rect_set gapSize -float 8 "gap = 8px"
 
-# acrossAndResize (3): left/right repeats switch displays; others resize.
 _rect_set subsequentExecutionMode -int 3 "repeated commands = across-monitor + resize"
 
 if [[ "$_rect_changed" == 1 ]] && pgrep -x Rectangle >/dev/null; then

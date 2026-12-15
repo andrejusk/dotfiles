@@ -2,5 +2,4 @@ style: "auto"
 mouse: false
 pager: false
 width: 80
-# Keep hidden and ignored files out of the list.
 all: false

@@ -26,7 +26,6 @@ if [[ "$srv_pid" != "$tmux_pid" ]]; then
     score=0 active_total=0 return_at="" return_show=0
 fi
 
-# A gap in status updates can indicate a screen lock.
 if [[ -f "$state" ]]; then
     last_run=$(stat -f%m "$state" 2>/dev/null || stat -c%Y "$state" 2>/dev/null || echo "$now")
     gap=$(( now - last_run ))
@@ -64,7 +63,6 @@ printf 'prev_client=%s\nprev_win=%s\nscore=%s\nactive_total=%s\nsrv_pid=%s\nretu
     "$session_act" "$win_act" "$score" "$active_total" "$tmux_pid" "$return_at" "$return_show" > "$state_tmp" \
     && mv -f "$state_tmp" "$state"
 
-# Each session needs its own idle timer.
 lock_session=0
 if [[ "$session_id" =~ ^\$[0-9]+$ && "$session_act" =~ ^[0-9]+$ ]]; then
     screensaver_state="$state_dir/screensaver.${session_id#\$}"
@@ -99,7 +97,6 @@ fi
 
 (( lock_session )) && tmux lock-session -t "$session_id"
 
-# Fade from idle grey to active teal.
 lerp() {
     local from=$1 to=$2 pct=$3
     echo $(( from + (to - from) * pct / 100 ))

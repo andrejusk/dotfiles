@@ -5,7 +5,6 @@
 if ! command -v az &>/dev/null; then
     case "$DOTS_PKG" in
         apt)
-            # https://docs.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt
             curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
             ;;
         pacman)

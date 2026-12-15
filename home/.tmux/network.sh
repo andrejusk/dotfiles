@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# A Codespace reports its virtual interface, not the user's connection.
 [[ -n "${CODESPACES:-}" ]] && exit 0
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -79,22 +78,18 @@ if (( now - ping_time >= 10 || ping_time == 0 )); then
     fi
 fi
 
-# Add successful probes to the rolling window without reusing cached samples.
 if (( ping_refreshed )) && [[ -n "$ms" ]]; then
     latency_samples="${latency_samples:+${latency_samples}:}${ms}"
 elif [[ -z "$latency_samples" && -n "$ms" ]]; then
-    # Seed the rolling window when migrating cached state without samples.
     latency_samples=$ms
 fi
 
-# Give older caches without offline_since the same grace period.
 if [[ -z "$ms" ]]; then
     (( offline_since == 0 )) && offline_since=$now
 else
     offline_since=0
 fi
 
-# A confirmed outage invalidates samples from the previous connection.
 if [[ -z "$ms" ]] && (( now - offline_since >= offline_grace )); then
     latency_samples=""
 fi
@@ -143,7 +138,6 @@ if [[ -n "$iface" ]]; then
     fi
 fi
 
-# Calculate rate (bytes/sec)
 rx_rate=$prev_rx_rate
 tx_rate=$prev_tx_rate
 dt=$(( now - prev_time ))
@@ -210,7 +204,6 @@ elif (( latency_ready && latency_mean > 150 )); then
 fi
 
 if [[ -n "$warn" ]]; then
-    # Warning mode keeps all text uniform for contrast on the amber background.
     traffic_str="⇃↾"
     if [[ -z "$ms" ]]; then
         text="󰤭 -- ${traffic_str}"

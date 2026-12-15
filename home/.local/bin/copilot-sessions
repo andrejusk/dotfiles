@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Emit time | session ID | summary | directory for the ^S picker."""
-
 import argparse
 import glob
 import json
@@ -27,7 +25,6 @@ def _mtime(path):
 
 
 def _event_info(path):
-    """Read the first request and last message time, ignoring lifecycle events."""
     message = ""
     activity_timestamp = ""
     try:
@@ -61,18 +58,15 @@ def _mtime_timestamp(path):
 
 
 def _latest_timestamp(*timestamps):
-    """Latest ISO timestamp, normalized to the minute for display and sorting."""
     valid = [timestamp for timestamp in timestamps if timestamp and timestamp != "?"]
     return max(valid, default="?")[:16]
 
 
 def _sanitize(s):
-    """Flatten tabs/newlines so a value is safe in the TSV cache and fzf row."""
     return s.replace("\t", " ").replace("\n", " ").strip()
 
 
 def _load_cache():
-    """sid -> (key, ok, ts, text, cwd) from the last run, or {} if none."""
     cache = {}
     try:
         with open(CACHE) as f:
@@ -87,7 +81,6 @@ def _load_cache():
 
 
 def _scan_dir_session(ws):
-    """(ts, ok, text, cwd) for a workspace.yaml-backed session."""
     d = {}
     try:
         with open(ws) as f:
@@ -104,25 +97,22 @@ def _scan_dir_session(ws):
         event_ts,
         _mtime_timestamp(events) if not event_ts else "",
     )
-    ok = "1" if msg else "0"  # sessions with no user message are hidden (as before)
+    ok = "1" if msg else "0"
     text = _sanitize(d.get("summary") or msg)
     return ts, ok, text, d.get("cwd", "")
 
 
 def _scan_loose_session(jf):
-    """(ts, ok, text, cwd) for a bare <id>.jsonl session (no workspace dir)."""
     msg, event_ts = _event_info(jf)
     ts = _latest_timestamp(event_ts, _mtime_timestamp(jf) if not event_ts else "")
     return ts, ("1" if msg else "0"), _sanitize(msg), ""
 
 
 def build():
-    """Refresh the cache incrementally; return displayable rows (ts, sid, text, cwd)."""
     old = _load_cache()
     new = {}
-    rescanned = 0  # sessions we had to open() this run (cache misses)
+    rescanned = 0
 
-    # Check both mtimes before opening logs: Defender scans open(), not stat().
     for ws in glob.glob(os.path.join(SD, "*", "workspace.yaml")):
         sid = os.path.basename(os.path.dirname(ws))
         wm = _mtime(ws)
@@ -146,11 +136,10 @@ def build():
         new[sid] = (key, ok, ts, text, cwd)
         rescanned += 1
 
-    # Older sessions have no workspace directory.
     for jf in glob.glob(os.path.join(SD, "*.jsonl")):
         sid = os.path.basename(jf)[: -len(".jsonl")]
         if sid in new:
-            continue  # a workspace dir for this id wins (it carries a cwd)
+            continue
         mtime = _mtime(jf)
         if mtime is None:
             continue
@@ -182,7 +171,6 @@ def build():
 
 
 def _write_cache(new):
-    """Persist the cache atomically (tmp + rename) so a broken pipe can't corrupt it."""
     try:
         os.makedirs(CACHE_DIR, exist_ok=True)
         tmp = CACHE + f".{os.getpid()}.tmp"
@@ -216,7 +204,6 @@ def main():
                 continue
             print(_format_row(ts, sid, text, cwd, args.hide_cwd))
     except BrokenPipeError:
-        # fzf can exit before reading every row.
         try:
             sys.stdout.close()
         except Exception:

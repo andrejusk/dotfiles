@@ -18,7 +18,6 @@ if ! command -v zsh &> /dev/null; then
     esac
 fi
 
-# On Linux, chsh and usermod update the same account database.
 current_shell="${SHELL:-}"
 if [[ "$DOTS_OS" == "linux" ]] && command -v getent &>/dev/null; then
     current_shell=$(getent passwd "$(whoami)" | cut -d: -f7)

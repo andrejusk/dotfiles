@@ -29,10 +29,9 @@ elif [[ -n "${DOTS_MLX_PULL:-}" ]]; then
     while IFS='|' read -r id _tier tags _rest; do
         [[ ",$tags," == *",default,"* ]] && MLX_MODELS+=("$id")
     done < <(_inv_rows)
-    [[ ${#MLX_MODELS[@]} -eq 0 ]] && MLX_MODELS=("$DOTS_MLX_DEFAULT_MODEL")   # inventory missing
+    [[ ${#MLX_MODELS[@]} -eq 0 ]] && MLX_MODELS=("$DOTS_MLX_DEFAULT_MODEL")
 fi
 
-# Tier and tag filters can select the same model.
 if [[ ${#MLX_MODELS[@]} -gt 0 ]]; then
     typeset -a _dedup=()
     while IFS= read -r m; do [[ -n "$m" ]] && _dedup+=("$m"); done \

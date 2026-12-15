@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Batch events because cindex rewrites the whole repo index on each call.
 set -u
 . "$HOME/.local/bin/csearch-env" 2>/dev/null || { echo "csearch-watch: cannot load csearch-env" >&2; exit 1; }
 
-LATENCY="${CSEARCH_LATENCY:-30}"   # fswatch coalesce/debounce window (seconds)
+LATENCY="${CSEARCH_LATENCY:-30}"
 command -v fswatch >/dev/null 2>&1 || { echo "csearch-watch: fswatch missing" >&2; exit 1; }
 
 roots=()
-discover() {   # populate roots[] from the per-repo index files that exist
+discover() {
     roots=()
     local idx base owner repo root
     for idx in "$CSEARCH_DIR"/*.idx; do
@@ -18,12 +17,11 @@ discover() {   # populate roots[] from the per-repo index files that exist
     done
 }
 
-flush() {   # $1 = file of NUL-delimited changed absolute paths
+flush() {
     local batch="$1" root rels ignored
     for root in "${roots[@]}"; do
         rels=$(tr '\0' '\n' <"$batch" | grep -F "$root/" | sed "s#^${root}/##" | sort -u)
         [ -n "$rels" ] || continue
-        # Check all changed paths in one Git call per repo.
         ignored=$(printf '%s\n' "$rels" | ( cd "$root" && git check-ignore --stdin 2>/dev/null ) | sort -u)
         comm -23 <(printf '%s\n' "$rels") <(printf '%s\n' "$ignored") \
             | sed "s#^#${root}/#" | tr '\n' '\0' \

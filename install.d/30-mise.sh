@@ -2,7 +2,6 @@
 
 typeset -a MISE_APPS=()
 
-# In Codespaces, install only the missing tools the shell needs.
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     typeset -a codespaces_specs=(
         "bat@latest"
@@ -38,13 +37,11 @@ if ! command -v mise &>/dev/null; then
             brew install mise
             ;;
         apt)
-            # https://mise.jdx.dev/getting-started.html#apt-debian-ubuntu
             sudo install -dm 755 /etc/apt/keyrings
             wget -qO - https://mise.jdx.dev/gpg-key.pub | gpg --dearmor | \
                 sudo tee /etc/apt/keyrings/mise-archive-keyring.gpg 1> /dev/null
             echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.gpg arch=$(dpkg --print-architecture)] https://mise.jdx.dev/deb stable main" | \
                 sudo tee /etc/apt/sources.list.d/mise.list
-            # 11-apt.sh already refreshed the distribution indexes.
             sudo apt-get update -qq \
                 -o Dir::Etc::sourcelist="sources.list.d/mise.list" \
                 -o Dir::Etc::sourceparts="-" \
@@ -70,7 +67,7 @@ if [[ "$DOTS_ENV" != "codespaces" ]]; then
         "node@26.3.0"
         "bun@latest"
         "rust@latest"
-        "go@1.26.4"   # general runtime (also builds codesearch on Defender Macs)
+        "go@1.26.4"
     )
 
     log_info "Installing runtimes..."
@@ -78,7 +75,6 @@ if [[ "$DOTS_ENV" != "codespaces" ]]; then
     MISE_QUIET=1 mise use -g "${MISE_RUNTIMES[@]}" 2>&1 | log_quote || true
 fi
 
-# Do not let shims shadow the Codespaces image's Node.js.
 if [[ "$DOTS_ENV" == "codespaces" ]]; then
     export PATH="$PATH:$HOME/.local/share/mise/shims"
 else
@@ -112,7 +108,6 @@ if [[ "$DOTS_ENV" != "codespaces" ]]; then
     fi
 fi
 
-# Build codesearch from source; it has no release binaries.
 if [[ -n "$DOTS_DEFENDER" ]]; then
     MISE_APPS+=(
         "go:github.com/google/codesearch/cmd/cindex@v1.2.0"
@@ -123,7 +118,6 @@ fi
 log_info "Installing apps..."
 if (( ${#MISE_APPS[@]} )); then
     if [[ "$DOTS_ENV" == "codespaces" ]]; then
-        # Avoid installing the Node.js version from the checkout's mise.toml.
         (cd "$HOME" && MISE_QUIET=1 mise use -g "${MISE_APPS[@]}") 2>&1 | log_quote
     else
         MISE_QUIET=1 mise use -g "${MISE_APPS[@]}" 2>&1 | log_quote || true
@@ -132,7 +126,6 @@ else
     log_skip "All apps provided by Codespaces"
 fi
 
-# The bat cache must match the version of syntect used by delta.
 bat cache --build &>/dev/null || true
 
 if [[ "$DOTS_ENV" != "codespaces" ]]; then

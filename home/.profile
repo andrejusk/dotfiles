@@ -10,7 +10,6 @@ export EDITOR=vim
 export VISUAL=vim
 export PAGER=less
 
-# Machine-local overrides (DOTS_THEME, credentials, etc.)
 _dots_inherited_theme="${DOTS_THEME:-}"
 [[ -f ~/.profile.local ]] && source ~/.profile.local
 if [[ -z "${DOTS_THEME_OVERRIDE:-}" && -n "${DOTS_THEME:-}" &&
@@ -19,14 +18,12 @@ if [[ -z "${DOTS_THEME_OVERRIDE:-}" && -n "${DOTS_THEME:-}" &&
 fi
 unset _dots_inherited_theme
 
-# Theme detection: explicit override > macOS appearance > COLORFGBG > dark
 _dots_detect_theme() {
     if [[ "$DOTS_THEME_OVERRIDE" == light || "$DOTS_THEME_OVERRIDE" == dark ]]; then
         export DOTS_THEME="$DOTS_THEME_OVERRIDE"
         return
     fi
     if [[ "$OSTYPE" == darwin* ]]; then
-        # AppleInterfaceStyle exists only in Dark mode; its absence means Light.
         if [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]]; then
             export DOTS_THEME=dark
         else
@@ -47,7 +44,6 @@ _dots_detect_theme() {
 }
 _dots_detect_theme
 
-# Keep Git labels legible on light backgrounds without rewriting .gitconfig.
 _dots_clear_git_light_overrides() {
     [[ -n "${DOTS_GIT_CONFIG_COUNT:-}" ]] || return
     local count="${DOTS_GIT_CONFIG_COUNT:-0}" i=0
@@ -132,10 +128,8 @@ export HOMEBREW_NO_ANALYTICS=1
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_AUTO_UPDATE=1
 
-# GitHub Copilot CLI updates are managed by the host environment.
 export COPILOT_AUTO_UPDATE=false
 
-# PATH setup with caching (invalidates when base PATH or .profile changes)
 _dots_path_cache="${XDG_CACHE_HOME:-$HOME/.cache}/dots/path"
 _dots_path_hit=false
 if [[ -f "$_dots_path_cache" && "$_dots_path_cache" -nt ~/.profile ]]; then
@@ -153,7 +147,6 @@ if [[ "$_dots_path_hit" != true ]]; then
 fi
 unset _dots_path_cache _dots_path_hit
 
-# Keep the Codespaces image's tools ahead of mise shims.
 if [[ -n "${CODESPACES:-}" && -d "$HOME/.local/share/mise/shims" ]]; then
     [[ ":$PATH:" != *":$HOME/.local/share/mise/shims:"* ]] && \
         export PATH="$PATH:$HOME/.local/share/mise/shims"
