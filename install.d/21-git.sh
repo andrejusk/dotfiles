@@ -60,5 +60,45 @@ fi
 unset -f _dots_git_fsmonitor_supported
 unset _dots_git_perf
 
+_dots_git_signing() {
+    local key="$HOME/.ssh/id_ed25519.pub"
+    local config="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
+
+    if [[ "$DOTS_ENV" == "codespaces" || -n "${SKIP_SSH_CONFIG:-}" ]]; then
+        log_skip "SSH commit signing (SSH setup skipped or managed by Codespaces)"
+        return 0
+    fi
+    # --global can miss the XDG file when ~/.gitconfig also exists.
+    if git -C "$HOME" config --get-regexp '^(user\.signingkey|gpg\.format|commit\.gpgsign)$' >/dev/null; then
+        log_skip "Keeping existing Git signing settings"
+        return 0
+    fi
+    if [[ $(git --version) =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] &&
+        (( BASH_REMATCH[1] < 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] < 34) )); then
+        log_skip "SSH commit signing requires Git 2.34 or later"
+        return 0
+    fi
+    if ! ssh-keygen -lf "$key" >/dev/null 2>&1; then
+        log_warn "Cannot enable SSH commit signing without a valid $key"
+        return 0
+    fi
+    if [[ ! -r "${key%.pub}" ]] && ! ssh-add -T "$key" 2>/dev/null; then
+        log_warn "No local or agent signing key available for $key"
+        return 0
+    fi
+
+    # Git reads the XDG config alongside the Stow-managed ~/.gitconfig.
+    mkdir -p "${config%/*}"
+    git config --file "$config" gpg.format ssh
+    git config --file "$config" user.signingkey "$key"
+    git config --file "$config" commit.gpgsign true
+    log_pass "SSH commit signing enabled. Register $key as a signing key on GitHub."
+}
+
+if [[ "${DOTS_GIT_SIGNING:-1}" == "1" ]]; then
+    _dots_git_signing
+fi
+unset -f _dots_git_signing
+
 log_pass "git configured"
 git --version | log_quote
